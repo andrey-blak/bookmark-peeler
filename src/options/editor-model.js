@@ -75,6 +75,7 @@ const NEW_ACTIONS = {
   keep: () => ({ type: "keep", parameters: [] }),
   // Parameter: a filter only. Value: its replacement is ticked and empty.
   replace: () => ({ type: "replace", parameter: { find: "" }, value: { find: "", replace: "" }, ignoreCase: false }),
+  "remove-emoji": () => ({ type: "remove-emoji" }),
 };
 
 export function addAction(draft, type) {

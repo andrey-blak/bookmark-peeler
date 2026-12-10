@@ -1,0 +1,44 @@
+// Removing emoji from a bookmark's name. No browser API here.
+//
+// Only what is displayed as an emoji counts: characters such as ★, ✓, →, ©, ® or a plain ❤ are text and stay.
+// The same characters followed by the emoji variation selector (❤️, ©️) are emoji.
+
+const TAGS = "(?:[\\u{E0020}-\\u{E007E}]+\\u{E007F})?";
+// What can be joined to an emoji with a zero-width joiner, as in a family or a rainbow flag.
+const JOINED = "(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?\\p{Emoji_Modifier}?)";
+
+const EMOJI = [
+  "[#*0-9]\\uFE0F?\\u20E3", // keycaps
+  "\\p{Regional_Indicator}{2}", // flags of countries
+  "(?:" + [
+    "\\p{Emoji_Presentation}(?!\\uFE0E)\\uFE0F?", // emoji by default, unless asked to be shown as text
+    "(?![#*0-9])\\p{Emoji}\\uFE0F", // text by default, asked to be shown as emoji
+    "\\p{Emoji_Modifier_Base}(?=\\p{Emoji_Modifier})", // followed by a skin tone
+    "\\p{Extended_Pictographic}(?=\\u200D\\p{Extended_Pictographic})", // the start of a joined sequence
+  ].join("|") + ")\\p{Emoji_Modifier}?" + TAGS + JOINED + "*",
+].join("|");
+
+// A run of emoji together with the white space around and between them.
+const RUN = new RegExp(`\\s*(?:${EMOJI})(?:\\s*(?:${EMOJI}))*\\s*`, "gu");
+
+/** The pieces of a name as { text, changed }, where the changed pieces are the emoji. */
+export function emojiSegments(title) {
+  return title.split(new RegExp(`((?:${EMOJI})+)`, "gu"))
+    .map((text, index) => ({ text, changed: index % 2 === 1 }))
+    .filter(segment => segment.text !== "");
+}
+
+/**
+ * The name without its emoji.
+ * Where there was white space next to a removed emoji, one space is left, but none at either end or before punctuation.
+ * A name that would end up empty is returned unchanged.
+ */
+export function removeEmoji(title) {
+  const result = title.replace(RUN, (run, offset) => {
+    const end = offset + run.length;
+    if (offset === 0 || end === title.length || /^[,.;:!?)\]}]/.test(title.slice(end))) return "";
+    return /^\s|\s$/.test(run) ? " " : "";
+  });
+
+  return result === "" ? title : result;
+}

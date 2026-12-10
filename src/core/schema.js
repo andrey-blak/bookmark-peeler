@@ -96,6 +96,9 @@ function normalizeAction(raw) {
       return action;
     }
 
+    case "remove-emoji":
+      return { type: "remove-emoji" };
+
     default:
       return isText(raw.type) ? { type: raw.type } : {};
   }
@@ -267,6 +270,9 @@ function validateAction(action, index) {
 
     case "replace":
       return validateReplace(action, path);
+
+    case "remove-emoji":
+      return [];
 
     case "keep": {
       const list = action.parameters;

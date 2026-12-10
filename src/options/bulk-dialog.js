@@ -1,10 +1,11 @@
 // "Clean existing bookmarks": the preview dialog, the bulk update and its undo.
 // The logic is in bulk.js (unit-tested); the writes go through the background page (see background/index.js).
 
-import { flattenBookmarks, planClean, undoChanges, diffSegments } from "./bulk.js";
+import { flattenBookmarks, planClean, cleanChanges, undoChanges, diffSegments } from "./bulk.js";
 import { el } from "./dom.js";
 import { getPref, setPref } from "./prefs.js";
 import { t } from "../core/text.js";
+import { emojiSegments } from "../core/title.js";
 
 const PAGE = 50; // changes listed at first, and added by each "Show more…"
 
@@ -14,7 +15,7 @@ const bookmarks = n => t("bookmarks", { count: n });
 const addressEl = (segments, className) => el("div", { className: "url" },
   ...segments.map(segment => (segment.changed ? el("span", { className }, segment.text) : segment.text)));
 
-const setUrls = changes => browser.runtime.sendMessage({ type: "set-bookmark-urls", changes });
+const sendChanges = changes => browser.runtime.sendMessage({ type: "change-bookmarks", changes });
 
 /**
  * @param options.dialog the <dialog> with the preview (see index.html)
@@ -51,10 +52,17 @@ export function createBulkClean({ dialog, getRules, getExcludedSites, notify, no
 
     const addPage = () => {
       for (const change of changes.slice(shown, shown + PAGE)) {
-        const { before, after } = diffSegments(change);
-        list.append(el("li", {},
-          el("strong", {}, change.title || change.url),
-          el("div", { className: "pair" }, addressEl(before, "removed"), addressEl(after, "added"))));
+        const item = el("li", {}, el("strong", {}, change.title || change.url));
+        if (change.newTitle !== undefined) {
+          item.append(el("div", { className: "pair" },
+            addressEl(emojiSegments(change.title), "removed"),
+            addressEl([{ text: change.newTitle, changed: false }], "added")));
+        }
+        if (change.newUrl !== change.url) {
+          const { before, after } = diffSegments(change);
+          item.append(el("div", { className: "pair" }, addressEl(before, "removed"), addressEl(after, "added")));
+        }
+        list.append(item);
       }
       shown = Math.min(shown + PAGE, changes.length);
 
@@ -110,8 +118,7 @@ export function createBulkClean({ dialog, getRules, getExcludedSites, notify, no
 
     let result;
     try {
-      // `expect` leaves out a bookmark that has been edited since the scan.
-      result = await setUrls(changes.map(({ id, url, newUrl }) => ({ id, url: newUrl, expect: url })));
+      result = await sendChanges(cleanChanges(changes));
     } catch (error) {
       console.error("Bookmark Peeler:", error);
       notify(t("bulk.clean-failed"));
@@ -129,14 +136,14 @@ export function createBulkClean({ dialog, getRules, getExcludedSites, notify, no
     else notify(text);
   }
 
-  /** Puts the old addresses back, except for bookmarks that have been edited since. */
+  /** Puts the old addresses and names back, except for bookmarks that have been edited since. */
   async function restoreLast() {
     if (!last) return;
 
     const { changes, updated } = last;
     let result;
     try {
-      result = await setUrls(undoChanges(changes, updated));
+      result = await sendChanges(undoChanges(changes, updated));
     } catch (error) {
       console.error("Bookmark Peeler:", error);
       notify(t("bulk.restore-failed"));

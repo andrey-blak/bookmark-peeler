@@ -4,12 +4,14 @@
 //
 // Rules run in list order, and the actions of a rule run in order.
 // Each action sees the result of the previous one.
-// Only the query changes; everything else in the URL stays byte-identical.
+// In the URL only the query changes; everything else stays byte-identical.
 // The original string is returned when nothing changes.
+// The action "remove-emoji" changes the bookmark's name instead of its URL, see cleanTitle.
 
 import { splitUrl, joinUrl, parseQuery, serializeQuery } from "./query.js";
 import { matchesScope } from "./scope.js";
 import { applyAction } from "./actions.js";
+import { removeEmoji } from "./title.js";
 
 export function isWebUrl(url) {
   try {
@@ -89,4 +91,16 @@ export function cleanUrlTraced(url, rules) {
 
 export function cleanUrl(url, rules) {
   return cleanUrlTraced(url, rules).url;
+}
+
+/** The name of a bookmark with the given URL after the rules that apply to that URL. */
+export function cleanTitle(title, url, rules) {
+  if (!Array.isArray(rules) || !isWebUrl(url)) return title;
+
+  const removes = rules.some(rule =>
+    rule && rule.enabled !== false && Array.isArray(rule.actions) &&
+    rule.actions.some(action => action?.type === "remove-emoji") &&
+    matchesScope(rule.scope, url));
+
+  return removes ? removeEmoji(title) : title;
 }

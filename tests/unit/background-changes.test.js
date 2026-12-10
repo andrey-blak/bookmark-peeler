@@ -4,7 +4,7 @@ import { createSelfWrites } from "../../src/background/self-writes.js";
 import {
   handleBookmarkCreated,
   handleBookmarkChanged,
-  applyUrlChanges,
+  applyBookmarkChanges,
 } from "../../src/background/handler.js";
 
 const VIDEO_URL = "https://www.example.com/video?v=Hn4xT9sBq2L&pp=qvRtLd8aWk%3D%3D";
@@ -65,9 +65,8 @@ describe("handleBookmarkChanged", () => {
     }
   });
 
-  test("a change of the title or of anything but the address is ignored without reading storage", async () => {
+  test("a change of anything but the address or the name is ignored without reading storage", async () => {
     const { deps, calls } = setup(stored([removePp]));
-    await handleBookmarkChanged("b1", { title: "New title" }, deps);
     await handleBookmarkChanged("b1", {}, deps);
     assert.deepEqual(calls.updates, []);
     assert.equal(calls.reads, 0);
@@ -123,7 +122,7 @@ describe("handleBookmarkChanged", () => {
   });
 });
 
-describe("applyUrlChanges", () => {
+describe("applyBookmarkChanges", () => {
   function bulk(currentUrls = {}) {
     const calls = { updates: [] };
     const selfWrites = createSelfWrites();
@@ -139,20 +138,20 @@ describe("applyUrlChanges", () => {
 
   test("sets each address and reports which bookmarks were updated", async () => {
     const { deps, calls } = bulk();
-    const result = await applyUrlChanges([{ id: "a", url: "https://example.org/1" }, { id: "b", url: "https://example.org/2" }], deps);
+    const result = await applyBookmarkChanges([{ id: "a", url: "https://example.org/1" }, { id: "b", url: "https://example.org/2" }], deps);
     assert.deepEqual(calls.updates, [["a", "https://example.org/1"], ["b", "https://example.org/2"]]);
     assert.deepEqual(result, { updated: ["a", "b"], skipped: [], failed: [] });
   });
 
   test("records every write, so the edit events they cause are ignored", async () => {
     const { deps, selfWrites } = bulk();
-    await applyUrlChanges([{ id: "a", url: "https://example.org/1" }], deps);
+    await applyBookmarkChanges([{ id: "a", url: "https://example.org/1" }], deps);
     assert.equal(selfWrites.consume("a", "https://example.org/1"), true);
   });
 
   test("with `expect`, a bookmark that has been changed since is skipped", async () => {
     const { deps, calls } = bulk({ a: "https://example.org/now", b: "https://example.org/changed" });
-    const result = await applyUrlChanges([
+    const result = await applyBookmarkChanges([
       { id: "a", url: "https://example.org/before", expect: "https://example.org/now" },
       { id: "b", url: "https://example.org/before", expect: "https://example.org/now" },
     ], deps);
@@ -162,7 +161,7 @@ describe("applyUrlChanges", () => {
 
   test("with `expect`, a bookmark that no longer exists is skipped", async () => {
     const { deps, calls } = bulk();
-    const result = await applyUrlChanges([{ id: "gone", url: "https://example.org/", expect: "https://example.org/x" }], deps);
+    const result = await applyBookmarkChanges([{ id: "gone", url: "https://example.org/", expect: "https://example.org/x" }], deps);
     assert.deepEqual(calls.updates, []);
     assert.deepEqual(result.skipped, ["gone"]);
   });
@@ -173,7 +172,7 @@ describe("applyUrlChanges", () => {
       if (id === "b") throw new Error("nope");
       calls.updates.push([id, changes.url]);
     };
-    const result = await applyUrlChanges([
+    const result = await applyBookmarkChanges([
       { id: "a", url: "https://example.org/1" },
       { id: "b", url: "https://example.org/2" },
       { id: "c", url: "https://example.org/3" },
@@ -183,7 +182,7 @@ describe("applyUrlChanges", () => {
 
   test("nothing to do", async () => {
     const { deps } = bulk();
-    assert.deepEqual(await applyUrlChanges([], deps), { updated: [], skipped: [], failed: [] });
+    assert.deepEqual(await applyBookmarkChanges([], deps), { updated: [], skipped: [], failed: [] });
   });
 });
 

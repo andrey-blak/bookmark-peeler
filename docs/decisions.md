@@ -11,9 +11,16 @@ The decisions behind the add-on.
 
 ## Cleaning URLs
 
-- Query strings are parsed raw: parameters nobody touched keep their exact original bytes. Only the query changes; only `http:` and `https:` URLs are touched.
+- Query strings are parsed raw: parameters nobody touched keep their exact original bytes. In a URL only the query changes; only bookmarks with `http:` and `https:` URLs are touched.
 - Matching follows the server: parameter names and paths are case-sensitive. The domain is a plain name; wildcards and regular expressions in it are rejected (the Include subdomains option covers subdomains) and can be added later if needed.
 - Rules and their actions run in list order, each seeing the previous result. A rule's actions and patterns work on decoded text, and only the part that changes is re-encoded.
+
+## Cleaning names
+
+- The action "Remove emoji from name" removes only what is displayed as an emoji. Symbols such as `★`, `✓`, `→`, `©` or `™` stay, unless they carry the emoji variation selector.
+- Where there was a space next to a removed emoji, one space is left, but none at either end of the name or before punctuation.
+- A name made only of emoji is left unchanged.
+- Folder names are left alone.
 
 ## Texts
 
@@ -30,8 +37,8 @@ The decisions behind the add-on.
 
 ## When bookmarks are cleaned
 
-- When a bookmark is created, and, with the setting `cleanOnEdit` (off by default), when its URL is edited. A change of the title or a move is ignored.
-- The add-on records the URLs it writes itself and ignores the edit event they cause, so a rule that changes its own output cannot loop.
+- When a bookmark is created, and, with the setting `cleanOnEdit` (off by default), when its URL or name is edited. Only what was edited is cleaned. A move is ignored.
+- The add-on records the URLs and names it writes itself and ignores the edit events they cause, so a rule that changes its own output cannot loop.
 - Import and sync are not separate events: `bookmarks.onCreated` fires for them too.
 - Excluded sites: a list in Settings of domains (subdomains included) where the add-on does nothing, whatever the rules say. A new bookmark, an edited one and the bulk clean all skip them. The list is stored with the settings.
 - A rule can have its own list of excluded sites, with the same kind of entries, under "Applies to" for every scope type. A bad entry there is an error, so the rule is not applied instead of running on a site that was meant to be left alone.

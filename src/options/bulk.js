@@ -1,6 +1,6 @@
 // Logic of "Clean existing bookmarks", without DOM or browser APIs.
 
-import { cleanUrl } from "../core/engine.js";
+import { cleanUrl, cleanTitle } from "../core/engine.js";
 import { usableRules } from "../core/schema.js";
 import { highlightSegments } from "./tester.js";
 import { isExcluded } from "../core/exclusions.js";
@@ -19,7 +19,8 @@ export function flattenBookmarks(nodes) {
 }
 
 /**
- * What cleaning would do: { total, changes: [{ id, title, url, newUrl }] } with only the bookmarks that change.
+ * What cleaning would do: { total, changes: [{ id, title, url, newUrl, newTitle? }] } with only the bookmarks that change.
+ * newUrl equals url when only the name changes, and newTitle is there only when the name changes.
  * It uses the same rules as the add-on does for a new bookmark: enabled ones without errors, and not on an excluded site.
  */
 export function planClean(bookmarks, rules, excludedSites = []) {
@@ -31,22 +32,40 @@ export function planClean(bookmarks, rules, excludedSites = []) {
     if (isExcluded(url, excludedSites)) continue;
 
     const newUrl = cleanUrl(url, usable);
-    if (newUrl !== url) changes.push({ id, title, url, newUrl });
+    const newTitle = title ? cleanTitle(title, newUrl, usable) : title;
+
+    if (newTitle !== title) changes.push({ id, title, url, newUrl, newTitle });
+    else if (newUrl !== url) changes.push({ id, title, url, newUrl });
   }
 
   return { total: bookmarks.length, changes };
 }
 
+/** What to send to the background page to make the planned changes. A bookmark edited since the scan is left out. */
+export function cleanChanges(changes) {
+  return changes.map(({ id, title, url, newUrl, newTitle }) => ({
+    id,
+    ...(newUrl !== url && { url: newUrl }),
+    expect: url,
+    ...(newTitle !== undefined && { title: newTitle, expectTitle: title }),
+  }));
+}
+
 /**
- * The changes that put the old addresses back, for the bookmarks that were really updated.
- * `expect` makes the background page skip a bookmark whose address has been changed since.
+ * The changes that put the old addresses and names back, for the bookmarks that were really updated.
+ * `expect` and `expectTitle` make the background page skip a bookmark that has been edited since.
  */
 export function undoChanges(changes, updatedIds) {
   const updated = new Set(updatedIds);
 
   return changes
     .filter(change => updated.has(change.id))
-    .map(change => ({ id: change.id, url: change.url, expect: change.newUrl }));
+    .map(({ id, title, url, newUrl, newTitle }) => ({
+      id,
+      ...(newUrl !== url && { url }),
+      expect: newUrl,
+      ...(newTitle !== undefined && { title, expectTitle: newTitle }),
+    }));
 }
 
 /**

@@ -23,7 +23,7 @@ The rest of this page describes a config, `{ schemaVersion, settings, rules }`: 
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `cleanOnEdit` | boolean | `false` | Also clean a bookmark when its URL is edited, not only when it is created. |
+| `cleanOnEdit` | boolean | `false` | Also clean a bookmark when its URL or name is edited, not only when it is created. |
 | `excludedSites` | array of string | `[]` | Domains where the add-on does nothing. An entry is a plain domain name, written like a rule's domain (no path, port, `*` or spaces), and covers its subdomains. Entries are trimmed and blank ones are dropped. An entry that is not a plain domain is dropped when the settings are read, and the Settings page leaves it out when it saves the list. |
 | `undoSeconds` | integer | `8` | How long the Undo message stays on the main page, in seconds. A whole number from 1 to 60; anything else reads as `8`. |
 
@@ -111,6 +111,14 @@ At least one of `parameter` and `value` needs a non-empty `find`.
 - A rename that would give an empty name is ignored.
 - A changed parameter name or value is re-encoded; everything else in the URL keeps its original bytes.
 - An invalid regular expression disables the whole action.
+
+### `remove-emoji`
+
+Removes emoji from the bookmark's name; the URL is not changed.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `type` | `"remove-emoji"` | yes | |
 
 ## Validation
 

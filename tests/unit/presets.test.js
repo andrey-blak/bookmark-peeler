@@ -7,8 +7,8 @@ import { PRESETS, presetDraft } from "../../src/options/presets.js";
 const byId = id => PRESETS.find(preset => preset.id === id);
 
 describe("PRESETS", () => {
-  test("there are two: tracking parameters and YouTube share parameters", () => {
-    assert.deepEqual(PRESETS.map(p => p.id), ["tracking", "youtube"]);
+  test("there are three: tracking parameters, YouTube share parameters and emoji in names", () => {
+    assert.deepEqual(PRESETS.map(p => p.id), ["tracking", "youtube", "emoji"]);
   });
 
   test("each has an id, a title and a description for the menu", () => {

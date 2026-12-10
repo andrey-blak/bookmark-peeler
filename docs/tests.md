@@ -10,7 +10,7 @@ They run with the project-local Node (see [development.md](development.md)) and 
 The tests are in `tests/unit/`, one file per module:
 
 - `src/core/`: query parsing, scope matching, actions, the cleaning engine, the stored schema and its validation.
-- `src/background/`: what happens when a bookmark is created or edited (including the guard against the add-on's own writes) and the bulk URL changes, with a fake browser.
+- `src/background/`: what happens when a bookmark is created or edited (including the guard against the add-on's own writes) and the bulk changes, with a fake browser.
 - `src/storage/` has the store, tested with two storage areas in memory.
 - `src/options/`: the logic of the rule list and of selecting several rules, the rule editor, the "Try it" panel, import and export, the presets, and the scan and undo of "Clean existing bookmarks", without DOM.
 - The texts: `src/strings.js` has every key the code asks for and no unused one, and the forms of a plural take the same values.
@@ -156,7 +156,7 @@ Have two or three rules, for example "Tracking parameters" and the Example visib
 7. Cancel, or Esc, in the dialog imports nothing. With unsaved changes in the editor, choosing Import asks Save, Discard or Cancel first.
 8. Files that must be refused, each with a short message at the bottom of the page that disappears by itself after a few seconds, nothing left above the list, and no change: a text file, a file with `{ broken`, a JSON file such as `[]` or `{}` or `{"schemaVersion": 1}`, and a file with `"schemaVersion": 2`.
 9. A file saved by an earlier version, with `schemaVersion`, `settings` and `rules`, imports like the file with both parts.
-10. Presets opens a menu with "Tracking parameters" and "YouTube share parameters", each with a one-line description. It closes with Esc and with a click elsewhere. Choosing one opens it in the editor as a new unsaved rule, named like the preset, with its actions; Save stores it. With unsaved changes in the editor, the usual Save, Discard or Cancel prompt appears.
+10. Presets opens a menu with "Tracking parameters", "YouTube share parameters" and "Emoji in names", each with a one-line description. It closes with Esc and with a click elsewhere. Choosing one opens it in the editor as a new unsaved rule, named like the preset, with its actions; Save stores it. With unsaved changes in the editor, the usual Save, Discard or Cancel prompt appears.
 11. Try the tracking preset in "Try it" with `https://example.com/?a=1&utm_source=x&fbclid=y`: the result is `https://example.com/?a=1`.
 
 ### Clean when edited
@@ -164,16 +164,27 @@ Have two or three rules, for example "Tracking parameters" and the Example visib
 1. In the add-on's console, switch the setting on and add the Example rule from "Background wiring":
    `await seed([{ scope: { type: "host", host: "example.com" }, actions: [{ type: "remove", parameter: "pp" }] }], { cleanOnEdit: true })`
 2. Make a bookmark of any other page. Open its Properties (Library, or right-click, Edit Bookmark…), and set its Location to `https://www.example.com/video?v=Hn4xT9sBq2L&pp=qvRtLd8aWk%3D%3D`. After saving, the Location shows no `pp`.
-3. Change only the title of a bookmark that has such an URL: the URL is not touched (the rule is applied to edited URLs only).
+3. Change only the title of a bookmark that has such an URL: the URL is not touched (only what was edited is cleaned).
 4. Switch the setting off (`cleanOnEdit: false`) and repeat step 2: the URL keeps its `pp`.
 5. No loop: switch the setting on, make a rule that changes its own output (all sites, Replace, Value pattern `$`, replacement `x`), and edit a bookmark's URL to `https://example.com/?a=1`. The URL ends as `https://example.com/?a=1x`, once, not `1xxxx…`, and the Library does not flicker.
+
+### Emoji in names
+
+Save the "Emoji in names" preset.
+
+1. Bookmark a page whose title has an emoji: the saved name has no emoji and no leftover spaces. Symbols such as `★` or `→` stay.
+2. Bookmark a page with the star button, and close the panel without editing the name: the name stays cleaned.
+3. A bookmark named only with emoji keeps its name. A new folder with an emoji in its name keeps it.
+4. With "Also clean a bookmark when its URL or name is edited" ticked, add an emoji to a bookmark's name: it is removed. Untick it and repeat: the emoji stays.
+5. "Clean existing bookmarks…" lists the old and the new name. Clean, then Undo: the old names are back.
+6. In "Try it", enter `https://example.com/` and the name `🔥 Example video`: the result shows "Name: Example video".
 
 ### Settings and "Clean existing bookmarks"
 
 Have some bookmarks with tracking parameters (for example `https://example.com/?a=1&utm_source=x`) and the "Tracking parameters" preset saved.
 
 1. The header has a Settings button with a gear icon before the word. It opens a panel in place of the editor, titled "Settings", without a back button; pressing the Settings button again, clicking a rule in the list, or Add rule goes back to the editor. The button looks pressed while the panel is open.
-2. The checkbox "Also clean a bookmark when its URL is edited" is off by default. Tick it, reload the page: it stays ticked, and `await browser.storage.sync.get("settings")` shows `cleanOnEdit: true`. Untick it again.
+2. The checkbox "Also clean a bookmark when its URL or name is edited" is off by default. Tick it, reload the page: it stays ticked, and `await browser.storage.sync.get("settings")` shows `cleanOnEdit: true`. Untick it again.
 3. "Clean existing bookmarks…" opens a dialog: first "Looking at your bookmarks…", then "N of M bookmarks would change." The changes are in a "Show the changes (N)" list that is open when the dialog appears (click its arrow to collapse it): each shows the title, and under it two columns, Before and After, with the old and the new URL. Parameters that were removed or rewritten are marked red in Before, and the new or rewritten ones green in After, in the text colour and not bold. A switch above the list, "Text colour" | "Background", changes how they are marked (the choice is remembered; it is there to compare the two). With more than 50 changes the list shows 50 and a "Show more… (K left)" button that adds the next 50.
 4. Cancel (or Esc) changes nothing. With no matching bookmark the dialog says "No bookmark would change" and has only Close.
 5. "Clean N bookmarks": a message "Cleaning…", then "Cleaned N bookmarks." with Undo. Check a few bookmarks in the Library: the tracking parameters are gone. Folders, separators and non-web bookmarks (for example `place:` queries) are untouched.
@@ -221,7 +232,7 @@ Open a rule with three actions, for example Remove `a`, Replace (Parameter `^b$`
 ### Where the data is stored
 
 1. Add a rule in the main page and save it. In the add-on's console, `await browser.storage.local.get(null)` shows `schemaVersion` and `rules`, with the rule in it, and `await browser.storage.sync.get(null)` shows `schemaVersion` and `settings`, and no rules.
-2. Change a rule and save: only `storage.local` is written. Tick "Also clean a bookmark when its URL is edited": only `storage.sync` is written.
+2. Change a rule and save: only `storage.local` is written. Tick "Also clean a bookmark when its URL or name is edited": only `storage.sync` is written.
 3. This works with Firefox Sync switched off, and with "Add-ons" not selected in Firefox Sync settings: everything is stored and read as usual.
 4. With two Firefox profiles signed in to the same account, "Add-ons" selected in Firefox Sync settings and the add-on loaded in both: change a setting in one profile and use "Sync Now". The setting changes in the other profile, and its main page, if open, shows it without a reload. The rules do not move.
 5. Many rules are no problem: import a file with several hundred rules, each with its own `id`. They are all saved, and the page still works.
@@ -273,7 +284,7 @@ Have a rule that removes `utm_*` on all sites, and bookmarks on `example.com`, `
 1. The Settings panel has a section "Excluded sites" with a text box, the label "Domains, one per line", the placeholder `example.com`, and the hint "The add-on does nothing on these sites. Subdomains are included."
 2. Type `example.com` and click outside the text box. Reload the page: the text box still has `example.com`. Settings changes made in the console, `await browser.storage.sync.get("settings")`, show `excludedSites: ["example.com"]`.
 3. Bookmark `https://example.com/p?utm_source=x`, and `https://www.example.com/p?utm_source=x`: both keep `utm_source`. Bookmark `https://example.org/p?utm_source=x`: it loses it.
-4. With "Also clean a bookmark when its URL is edited" ticked, edit the Location of a bookmark to `https://example.com/p?utm_source=x`: it keeps `utm_source`. Edit it to `https://example.org/p?utm_source=x`: it is cleaned.
+4. With "Also clean a bookmark when its URL or name is edited" ticked, edit the Location of a bookmark to `https://example.com/p?utm_source=x`: it keeps `utm_source`. Edit it to `https://example.org/p?utm_source=x`: it is cleaned.
 5. "Clean existing bookmarks…": the bookmarks on `example.com` and `www.example.com` are not in the list of changes, and the total of looked-at bookmarks still counts them.
 6. Open a rule and put `https://example.com/p?utm_source=x` in "Try it" with "All rules" selected: the URL is unchanged, "What changed" is empty, and the note says "This site is in the Excluded sites list, so nothing would be cleaned." With "Current rule" selected: the URL is changed by the open rule, and the same note is shown. `https://www.example.com/p?utm_source=x` gives the same, and `https://example.org/p?utm_source=x` gives no such note.
 7. Change the list in Settings and go back to a rule: the note appears or disappears at once for the URL in "Try it".

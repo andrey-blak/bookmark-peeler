@@ -1,6 +1,6 @@
 // Logic of the "Try it" panel in the rule editor, without DOM or browser APIs.
 
-import { cleanUrlTraced, isWebUrl } from "../core/engine.js";
+import { cleanUrlTraced, cleanTitle, isWebUrl } from "../core/engine.js";
 import { scopeMismatch } from "../core/scope.js";
 import { isExcluded } from "../core/exclusions.js";
 import { splitUrl } from "../core/query.js";
@@ -12,6 +12,7 @@ import { validateRule, hasErrors, usableRules } from "../core/schema.js";
  *
  * @param input the text of the URL field
  * @param draft the rule in the editor, with its unsaved changes
+ * @param name optional: a bookmark name to run through the same rules; the result is returned as `name`
  * @param rules the stored rules
  * @param excludedSites the list of excluded sites: in "All rules" mode nothing is cleaned on them, and in both modes a note says so
  * @param mode "current": only the draft. Anything else: all stored rules, in order, with the draft in place of its
@@ -22,7 +23,7 @@ import { validateRule, hasErrors, usableRules } from "../core/schema.js";
  * where changes are those of cleanUrlTraced, segments mark the changed parts of the resulting URL, and notes
  * are sentences saying why the draft did nothing (errors, switched off, scope).
  */
-export function testRules(input, { draft, rules, mode, excludedSites = [] }) {
+export function testRules(input, { draft, name = "", rules, mode, excludedSites = [] }) {
   const url = input.trim();
   if (url === "") return { status: "empty" };
   if (!isWebUrl(url)) return { status: "invalid" };
@@ -62,7 +63,9 @@ export function testRules(input, { draft, rules, mode, excludedSites = [] }) {
   if (excluded) notes.push(t("try.note-excluded"));
 
   const { url: result, changes } = cleanUrlTraced(url, toRun);
-  return { status: "ok", url: result, segments: highlightSegments(result, url), changes: mergeStrayRemovals(changes), notes };
+  const outcome = { status: "ok", url: result, segments: highlightSegments(result, url), changes: mergeStrayRemovals(changes), notes };
+  if (name !== "") outcome.name = cleanTitle(name, url, toRun);
+  return outcome;
 }
 
 const isStray = change => change.kind === "removed" && change.before.name === "" && change.before.value === null;

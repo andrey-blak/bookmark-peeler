@@ -56,7 +56,7 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
 
   // The tested URL is kept while the page is open, so it is still there when another rule is opened, but it is not stored.
   // The mode is remembered between visits. The list of changes starts collapsed.
-  const tester = { url: "", mode: getPref("testMode", "all"), open: false };
+  const tester = { url: "", name: "", mode: getPref("testMode", "all"), open: false };
 
   // --- Drawing ---
 
@@ -179,6 +179,7 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
     remove: { title: t("action.remove"), description: t("action.remove-desc") },
     replace: { title: t("action.replace"), description: t("action.replace-desc") },
     keep: { title: t("action.keep"), description: t("action.keep-desc") },
+    "remove-emoji": { title: t("action.emoji"), description: t("action.emoji-desc") },
   };
 
   function actionCard(action, index) {
@@ -244,7 +245,7 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
         el("div", { className: "group" },
           checkbox(t("action.case"), action.ignoreCase !== true, { path: `actions.${index}.ignoreCase`, invert: "true" }),
           el("p", { className: "hint" }, t("action.replace-hint"))));
-    } else {
+    } else if (action?.type !== "remove-emoji") {
       body.append(slot(`actions.${index}.type`));
     }
 
@@ -273,7 +274,8 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
       el("option", { value: "", textContent: t("action.add"), hidden: true, disabled: true, selected: true }),
       el("option", { value: "remove", textContent: t("action.remove") }),
       el("option", { value: "replace", textContent: t("action.replace") }),
-      el("option", { value: "keep", textContent: t("action.keep") }));
+      el("option", { value: "keep", textContent: t("action.keep") }),
+      el("option", { value: "remove-emoji", textContent: t("action.emoji") }));
 
     return el("section", {},
       el("h3", {}, t("action.heading")),
@@ -298,6 +300,15 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
       dataset: { testUrl: "" },
     });
 
+    const name = el("input", {
+      type: "text",
+      value: tester.name,
+      placeholder: t("placeholder.test-name"),
+      spellcheck: false,
+      autocomplete: "off",
+      dataset: { testName: "" },
+    });
+
     const changes = el("details", { className: "changes", open: tester.open },
       el("summary", {}),
       el("ul", {}));
@@ -307,6 +318,7 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
         el("h3", {}, t("try.title")),
         el("div", { className: "segmented", role: "radiogroup" }, radio("all", t("try.all")), radio("current", t("try.current")))),
       el("label", { className: "field" }, el("span", { className: "label" }, t("try.url")), url),
+      el("label", { className: "field" }, el("span", { className: "label" }, t("try.name")), name),
       el("div", { className: "result", role: "status" }),
       changes);
   }
@@ -316,7 +328,7 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
     const result = root.querySelector(".tester .result");
     if (draft === null || !result) return;
 
-    const outcome = testRules(tester.url, { draft, rules: getRules(), mode: tester.mode, excludedSites: getExcludedSites() });
+    const outcome = testRules(tester.url, { draft, name: tester.name, rules: getRules(), mode: tester.mode, excludedSites: getExcludedSites() });
     const changes = root.querySelector(".tester details.changes");
     const note = text => el("p", { className: "note" }, text);
 
@@ -335,8 +347,11 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
     result.append(el("div", { className: "result-url" },
       ...outcome.segments.map(segment => (segment.changed ? el("span", { className: "changed" }, segment.text) : segment.text))));
 
+    const renamed = outcome.name !== undefined && outcome.name !== tester.name;
+    if (outcome.name !== undefined) result.append(el("div", {}, t("try.name-result", { name: outcome.name })));
+
     for (const text of outcome.notes) result.append(note(text));
-    if (outcome.changes.length === 0 && outcome.notes.length === 0) result.append(note(t("try.no-changes")));
+    if (outcome.changes.length === 0 && !renamed && outcome.notes.length === 0) result.append(note(t("try.no-changes")));
     if (outcome.changes.length === 0) return;
 
     const titleOf = ruleId => {
@@ -429,9 +444,10 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
   // --- Keeping the focus when the form is drawn again ---
 
   function focusSelector(node) {
-    const { path, replacePath, scopeMode: mode, addAction: add, testUrl, testMode } = node.dataset;
+    const { path, replacePath, scopeMode: mode, addAction: add, testUrl, testName, testMode } = node.dataset;
     if (path !== undefined) return `input[data-path="${path}"], textarea[data-path="${path}"]`;
     if (testUrl !== undefined) return "input[data-test-url]";
+    if (testName !== undefined) return "input[data-test-name]";
     if (testMode !== undefined) return `input[data-test-mode="${testMode}"]`;
     if (replacePath !== undefined) return `input[data-replace-path="${replacePath}"]`;
     if (mode !== undefined) return "select[data-scope-mode]";
@@ -494,6 +510,12 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
       return;
     }
 
+    if (field.dataset.testName !== undefined) {
+      tester.name = field.value;
+      refreshTester();
+      return;
+    }
+
     apply(parsePath(field.dataset.path), field.value);
     refreshFeedback();
   });
@@ -520,7 +542,8 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
       changed();
       const index = draft.actions.length - 1;
       const first = { remove: "parameter", replace: "parameter.find", keep: "parameters" }[field.value];
-      redraw(`input[data-path="actions.${index}.${first}"], textarea[data-path="actions.${index}.${first}"]`);
+      // An action without fields leaves the focus on the menu.
+      redraw(first ? `input[data-path="actions.${index}.${first}"], textarea[data-path="actions.${index}.${first}"]` : "select[data-add-action]");
     } else if (field.dataset.replacePath !== undefined) {
       const path = [...parsePath(field.dataset.replacePath), "replace"];
       draft = field.checked ? setIn(draft, path, "") : unsetIn(draft, path);

@@ -28,6 +28,16 @@ export const PRESETS = [
       actions: ["si", "pp", "feature"].map(remove),
     },
   },
+  {
+    id: "emoji",
+    title: t("preset.emoji.title"),
+    description: t("preset.emoji.description"),
+    rule: {
+      name: t("preset.emoji.title"),
+      scope: { type: "all" },
+      actions: [{ type: "remove-emoji" }],
+    },
+  },
 ];
 
 /** A new rule from a preset: enabled, with its own id, sharing nothing with the preset. */

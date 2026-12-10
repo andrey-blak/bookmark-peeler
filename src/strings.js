@@ -27,6 +27,8 @@ export const STRINGS = {
   "preset.tracking.description": "All sites: utm_*, fbclid, gclid, msclkid …",
   "preset.youtube.title": "YouTube share parameters",
   "preset.youtube.description": "youtube.com: si, pp, feature",
+  "preset.emoji.title": "Remove emoji from name",
+  "preset.emoji.description": "All sites: removes emoji (e.g. 😀) from bookmark names",
 
   // --- The rule list ---
   "list.heading": "Rules",
@@ -93,7 +95,7 @@ export const STRINGS = {
   // --- Settings ---
   "settings.title": "Settings",
   "settings.bookmarks": "Bookmarks",
-  "settings.clean-on-edit": "Also clean a bookmark when its URL is edited",
+  "settings.clean-on-edit": "Also clean a bookmark when its URL or name is edited",
   "settings.clean-on-edit-hint": "Off: only new bookmarks are cleaned.",
   "settings.undo-before": "Show Undo for",
   "settings.undo-after": "seconds",
@@ -172,6 +174,8 @@ export const STRINGS = {
   "action.replace-desc": "Replaces matching parameter names or values.",
   "action.keep": "Keep only these parameters",
   "action.keep-desc": "Removes all parameters not listed.",
+  "action.emoji": "Remove emoji from name",
+  "action.emoji-desc": "Removes emoji (e.g. 😀) from the bookmark's name. A name made only of emoji is kept.",
   "action.unknown": "Unknown action",
   "action.parameter": "Parameter",
   "action.parameters": "Parameters",
@@ -216,6 +220,7 @@ export const STRINGS = {
   "placeholder.value-find": "^public$",
   "placeholder.value-replace": "private",
   "placeholder.name": "Example visibility",
+  "placeholder.test-name": "🔥 Example video",
   "placeholder.test-url": "https://www.example.com/video?v=Hn4xT9sBq2L&pp=…",
 
   // --- Try it ---
@@ -223,6 +228,8 @@ export const STRINGS = {
   "try.all": "All rules",
   "try.current": "Current rule",
   "try.url": "URL to test",
+  "try.name": "Name to test (optional)",
+  "try.name-result": "Name: {name}",
   "try.empty": "Paste a URL to see what the rule does.",
   "try.invalid": "Enter a full URL starting with http:// or https://.",
   "try.no-changes": "No changes.",

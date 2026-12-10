@@ -1,0 +1,135 @@
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { removeEmoji, emojiSegments } from "../../src/core/title.js";
+import { cleanTitle } from "../../src/core/engine.js";
+import { normalizeRule, validateRule } from "../../src/core/schema.js";
+import { createSelfWrites } from "../../src/background/self-writes.js";
+import { handleBookmarkCreated, handleBookmarkChanged, applyBookmarkChanges } from "../../src/background/handler.js";
+import { planClean, cleanChanges, undoChanges } from "../../src/options/bulk.js";
+import { testRules } from "../../src/options/tester.js";
+
+const rule = { id: "e", scope: { type: "all" }, actions: [{ type: "remove-emoji" }] };
+const URL_ = "https://example.com/p";
+
+describe("removeEmoji", () => {
+  test("removes every kind of emoji", () => {
+    for (const emoji of ["🔥", "✅", "❤️", "©️", "👍🏽", "☝🏽", "👨‍👩‍👧‍👦", "🏳️‍🌈", "❤️‍🔥", "🇺🇦", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "1️⃣", "#️⃣", "🔥🔥🔥"]) {
+      assert.equal(removeEmoji(`a ${emoji} b`), "a b", emoji);
+    }
+  });
+
+  test("keeps symbols, digits and text in any alphabet", () => {
+    const text = "★ ✓ ✔ → ❤ © ® ™ # * 0123456789 ‼ Привет 漢字 ▶ ☺";
+    assert.equal(removeEmoji(text), text);
+  });
+
+  test("tidies the spaces around removed emoji only", () => {
+    assert.equal(removeEmoji("🔥 Title 🔥"), "Title");
+    assert.equal(removeEmoji("a🔥b"), "ab");
+    assert.equal(removeEmoji("a 🔥b"), "a b");
+    assert.equal(removeEmoji("Wow 🔥!"), "Wow!");
+    assert.equal(removeEmoji("a 🔥 ✨ b"), "a b");
+    assert.equal(removeEmoji("two  spaces 🔥"), "two  spaces");
+    assert.equal(removeEmoji("  no emoji  "), "  no emoji  ");
+  });
+
+  test("a name made only of emoji is kept", () => {
+    assert.equal(removeEmoji("🔥 ✨"), "🔥 ✨");
+    assert.equal(removeEmoji(""), "");
+  });
+
+  test("emojiSegments marks the emoji", () => {
+    assert.deepEqual(emojiSegments("a 🔥"), [{ text: "a ", changed: false }, { text: "🔥", changed: true }]);
+  });
+});
+
+describe("the remove-emoji action", () => {
+  test("is a valid action that survives normalising", () => {
+    assert.deepEqual(normalizeRule(rule).actions, rule.actions);
+    assert.deepEqual(validateRule(rule), []);
+  });
+
+  test("applies only where the rule applies", () => {
+    assert.equal(cleanTitle("🔥 a", URL_, [rule]), "a");
+    assert.equal(cleanTitle("🔥 a", URL_, [{ ...rule, enabled: false }]), "🔥 a");
+    assert.equal(cleanTitle("🔥 a", URL_, [{ ...rule, scope: { type: "host", host: "example.org" } }]), "🔥 a");
+    assert.equal(cleanTitle("🔥 a", "place:sort=8", [rule]), "🔥 a");
+  });
+});
+
+function setup({ cleanOnEdit = true, excludedSites = [], bookmark = { url: URL_ } } = {}) {
+  const updates = [];
+  const deps = {
+    selfWrites: createSelfWrites(),
+    loadStored: async () => ({ schemaVersion: 1, settings: { cleanOnEdit, excludedSites }, rules: [rule] }),
+    getBookmark: async () => bookmark,
+    updateBookmark: async (id, changes) => { updates.push(changes); },
+  };
+  return { deps, updates };
+}
+
+describe("names in the background", () => {
+  test("a new bookmark's name is cleaned, whatever the setting for edits", async () => {
+    const { deps, updates } = setup({ cleanOnEdit: false });
+    await handleBookmarkCreated({ id: "b", url: URL_, title: "🔥 a" }, deps);
+    assert.deepEqual(updates, [{ title: "a" }]);
+  });
+
+  test("a folder is left alone", async () => {
+    const { deps, updates } = setup({ bookmark: { title: "🔥 a" } });
+    await handleBookmarkCreated({ id: "f", title: "🔥 a" }, deps);
+    await handleBookmarkChanged("f", { title: "🔥 a" }, deps);
+    assert.deepEqual(updates, []);
+  });
+
+  test("an edited name is cleaned only when the setting is on", async () => {
+    const on = setup();
+    await handleBookmarkChanged("b", { title: "🔥 a" }, on.deps);
+    assert.deepEqual(on.updates, [{ title: "a" }]);
+
+    const off = setup({ cleanOnEdit: false });
+    await handleBookmarkChanged("b", { title: "🔥 a" }, off.deps);
+    assert.deepEqual(off.updates, []);
+  });
+
+  test("an edited name on an excluded site is left alone", async () => {
+    const { deps, updates } = setup({ excludedSites: ["example.com"] });
+    await handleBookmarkChanged("b", { title: "🔥 a" }, deps);
+    assert.deepEqual(updates, []);
+  });
+
+  test("the add-on's own write of a name is ignored", async () => {
+    const { deps, updates } = setup();
+    deps.selfWrites.add("b", "🔥 a", "title");
+    await handleBookmarkChanged("b", { title: "🔥 a" }, deps);
+    assert.deepEqual(updates, []);
+  });
+});
+
+describe("names in Clean existing bookmarks", () => {
+  const { changes } = planClean([{ id: "b", title: "🔥 a", url: URL_ }], [rule]);
+
+  test("lists a change of the name alone", () => {
+    assert.deepEqual(changes, [{ id: "b", title: "🔥 a", url: URL_, newUrl: URL_, newTitle: "a" }]);
+  });
+
+  test("cleaning and undo swap the names", () => {
+    assert.deepEqual(cleanChanges(changes), [{ id: "b", expect: URL_, title: "a", expectTitle: "🔥 a" }]);
+    assert.deepEqual(undoChanges(changes, ["b"]), [{ id: "b", expect: URL_, title: "🔥 a", expectTitle: "a" }]);
+  });
+
+  test("a name edited since is skipped", async () => {
+    const { deps, updates } = setup({ bookmark: { url: URL_, title: "edited" } });
+    const result = await applyBookmarkChanges(cleanChanges(changes), deps);
+    assert.deepEqual(result.skipped, ["b"]);
+    assert.deepEqual(updates, []);
+  });
+});
+
+describe("names in Try it", () => {
+  test("returns the cleaned name when one is given", () => {
+    const options = { draft: rule, rules: [], mode: "current" };
+    assert.equal(testRules(URL_, { ...options, name: "🔥 a" }).name, "a");
+    assert.equal("name" in testRules(URL_, options), false);
+  });
+});
