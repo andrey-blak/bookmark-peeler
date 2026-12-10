@@ -179,6 +179,15 @@ Save the "Emoji in names" preset.
 5. "Clean existing bookmarks…" lists the old and the new name. Clean, then Undo: the old names are back.
 6. In "Try it", enter `https://example.com/` and the name `🔥 Example video`: the result shows "Name: Example video".
 
+### Replace in name
+
+Open a new rule with scope All sites and add the action "Replace in name".
+
+1. The card has Find, "Replace with", and the checkboxes "Regular expression", "Case sensitive" and "Whole word", all unticked. With Find empty, Save shows "Enter the text to find."
+2. Find `cat`, replace with `dog`. In "Try it", with `https://example.com/` and the name `Cat concat`, the name is `dog condog`. Tick "Case sensitive": `Cat condog`. Untick it and tick "Whole word": `dog concat`.
+3. Tick "Regular expression": "Whole word" disappears, and comes back as it was when unticked. With it ticked, Find ` - YouTube$`, replacement empty: the name `Song - YouTube` becomes `Song`. Find `(`: an error about the regular expression is shown.
+4. Save, run "Clean existing bookmarks…": the preview marks the replaced text in the old and the new name.
+
 ### Settings and "Clean existing bookmarks"
 
 Have some bookmarks with tracking parameters (for example `https://example.com/?a=1&utm_source=x`) and the "Tracking parameters" preset saved.

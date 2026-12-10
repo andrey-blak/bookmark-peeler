@@ -1,11 +1,10 @@
 // "Clean existing bookmarks": the preview dialog, the bulk update and its undo.
 // The logic is in bulk.js (unit-tested); the writes go through the background page (see background/index.js).
 
-import { flattenBookmarks, planClean, cleanChanges, undoChanges, diffSegments } from "./bulk.js";
+import { flattenBookmarks, planClean, cleanChanges, undoChanges, diffSegments, nameDiffSegments } from "./bulk.js";
 import { el } from "./dom.js";
 import { getPref, setPref } from "./prefs.js";
 import { t } from "../core/text.js";
-import { emojiSegments } from "../core/title.js";
 
 const PAGE = 50; // changes listed at first, and added by each "Show more…"
 
@@ -54,9 +53,8 @@ export function createBulkClean({ dialog, getRules, getExcludedSites, notify, no
       for (const change of changes.slice(shown, shown + PAGE)) {
         const item = el("li", {}, el("strong", {}, change.title || change.url));
         if (change.newTitle !== undefined) {
-          item.append(el("div", { className: "pair" },
-            addressEl(emojiSegments(change.title), "removed"),
-            addressEl([{ text: change.newTitle, changed: false }], "added")));
+          const { before, after } = nameDiffSegments(change.title, change.newTitle);
+          item.append(el("div", { className: "pair" }, addressEl(before, "removed"), addressEl(after, "added")));
         }
         if (change.newUrl !== change.url) {
           const { before, after } = diffSegments(change);

@@ -68,6 +68,49 @@ export function undoChanges(changes, updatedIds) {
     }));
 }
 
+// Words are compared as a whole, everything else character by character.
+const tokens = text => text.match(/[\p{L}\p{M}\p{N}_]+|./gsu) ?? [];
+
+/**
+ * The old and the new name of a change as segments for display: { before, after }, each a list of { text, changed }.
+ * The unchanged segments are the longest sequence of words and characters that both names share.
+ */
+export function nameDiffSegments(title, newTitle) {
+  const a = tokens(title);
+  const b = tokens(newTitle);
+
+  // common[i][j]: the length of the longest shared sequence of a from i and b from j.
+  const common = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      common[i][j] = a[i] === b[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1]);
+    }
+  }
+
+  const before = [];
+  const after = [];
+  const add = (segments, text, changed) => {
+    const last = segments[segments.length - 1];
+    if (last && last.changed === changed) last.text += text;
+    else segments.push({ text, changed });
+  };
+
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      add(before, a[i++], false);
+      add(after, b[j++], false);
+    } else if (j === b.length || (i < a.length && common[i + 1][j] >= common[i][j + 1])) {
+      add(before, a[i++], true);
+    } else {
+      add(after, b[j++], true);
+    }
+  }
+
+  return { before, after };
+}
+
 /**
  * The old and the new address of a change as segments for display: { before, after }, each a list of { text, changed }.
  * In `before` the changed pieces are the parameters that are gone or were rewritten, in `after` the ones that are new.

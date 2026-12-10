@@ -176,6 +176,10 @@ export const STRINGS = {
   "action.keep-desc": "Removes all parameters not listed.",
   "action.emoji": "Remove emoji from name",
   "action.emoji-desc": "Removes emoji (e.g. 😀) from the bookmark's name. A name made only of emoji is kept.",
+  "action.replace-name": "Replace in name",
+  "action.replace-name-desc": "Finds and replaces text in the bookmark's name.",
+  "action.regex": "Regular expression",
+  "action.whole-word": "Whole word",
   "action.unknown": "Unknown action",
   "action.parameter": "Parameter",
   "action.parameters": "Parameters",
@@ -208,6 +212,7 @@ export const STRINGS = {
   "summary.name": "name",
   "summary.value": "value",
   "summary.part": "{label}: {find}",
+  "summary.replaced": "{find} → {replace}",
   "summary.part-replaced": "{label}: {find} → {replace}",
 
   // --- Examples in the empty boxes ---
@@ -267,6 +272,7 @@ export const STRINGS = {
   "issue.replacement-text": "The replacement must be text.",
   "issue.pattern-none": "Enter a pattern for the parameter or the value.",
   "issue.replace-nothing": "Nothing is replaced. Tick \"Replace with\" for the parameter or the value.",
+  "issue.find-empty": "Enter the text to find.",
   "issue.remove-parameter": "Enter a parameter name.",
   "issue.keep-empty": "Enter at least one parameter.",
   "issue.keep-text": "Parameters must be text.",

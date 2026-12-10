@@ -76,6 +76,7 @@ const NEW_ACTIONS = {
   // Parameter: a filter only. Value: its replacement is ticked and empty.
   replace: () => ({ type: "replace", parameter: { find: "" }, value: { find: "", replace: "" }, ignoreCase: false }),
   "remove-emoji": () => ({ type: "remove-emoji" }),
+  "replace-name": () => ({ type: "replace-name", find: "", replace: "", regex: false, matchCase: false, wholeWord: false }),
 };
 
 export function addAction(draft, type) {
@@ -249,6 +250,10 @@ export function actionSummary(action) {
       const parts = [part(t("summary.name"), action.parameter), part(t("summary.value"), action.value)].filter(Boolean);
       return parts.length > 0 ? parts.join("; ") : t("summary.empty");
     }
+
+    case "replace-name":
+      // Not isFilled: spaces are a valid thing to find.
+      return action.find ? t("summary.replaced", { find: action.find, replace: action.replace || t("summary.nothing") }) : t("summary.empty");
 
     default:
       return "";

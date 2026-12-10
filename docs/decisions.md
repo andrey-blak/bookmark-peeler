@@ -21,6 +21,7 @@ The decisions behind the add-on.
 - Where there was a space next to a removed emoji, one space is left, but none at either end of the name or before punctuation.
 - A name made only of emoji is left unchanged.
 - Folder names are left alone.
+- "Replace in name" does not tidy spaces: the name is exactly what the replacement makes it. A name that would end up empty or blank is left unchanged.
 
 ## Texts
 

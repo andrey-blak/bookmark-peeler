@@ -342,6 +342,10 @@ main {
   white-space: nowrap;
 }
 
+.check[hidden] {
+  display: none;
+}
+
 .check input {
   margin: 0;
   accent-color: AccentColor;

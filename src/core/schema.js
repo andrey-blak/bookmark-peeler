@@ -6,6 +6,7 @@
 // Validation returns issues; it never throws.
 
 import { normalizeHost } from "./scope.js";
+import { nameFinder } from "./title.js";
 import { siteIssues, siteDuplicates } from "./exclusions.js";
 import { t } from "./text.js";
 
@@ -98,6 +99,16 @@ function normalizeAction(raw) {
 
     case "remove-emoji":
       return { type: "remove-emoji" };
+
+    case "replace-name":
+      return {
+        type: "replace-name",
+        find: isText(raw.find) ? raw.find : "",
+        replace: isText(raw.replace) ? raw.replace : "",
+        regex: raw.regex === true,
+        matchCase: raw.matchCase === true,
+        wholeWord: raw.wholeWord === true,
+      };
 
     default:
       return isText(raw.type) ? { type: raw.type } : {};
@@ -259,6 +270,18 @@ function validateReplace(action, path) {
   return issues;
 }
 
+function validateReplaceName(action, path) {
+  const at = [...path, "find"];
+  if (!isText(action.find) || action.find === "") return [error(at, t("issue.find-empty"))];
+
+  try {
+    nameFinder(action);
+    return [];
+  } catch (e) {
+    return [error(at, t("issue.regex-invalid", { problem: e.message }))];
+  }
+}
+
 function validateAction(action, index) {
   const path = ["actions", index];
 
@@ -273,6 +296,9 @@ function validateAction(action, index) {
 
     case "remove-emoji":
       return [];
+
+    case "replace-name":
+      return validateReplaceName(action, path);
 
     case "keep": {
       const list = action.parameters;

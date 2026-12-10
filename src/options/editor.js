@@ -180,6 +180,7 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
     replace: { title: t("action.replace"), description: t("action.replace-desc") },
     keep: { title: t("action.keep"), description: t("action.keep-desc") },
     "remove-emoji": { title: t("action.emoji"), description: t("action.emoji-desc") },
+    "replace-name": { title: t("action.replace-name"), description: t("action.replace-name-desc") },
   };
 
   function actionCard(action, index) {
@@ -245,6 +246,22 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
         el("div", { className: "group" },
           checkbox(t("action.case"), action.ignoreCase !== true, { path: `actions.${index}.ignoreCase`, invert: "true" }),
           el("p", { className: "hint" }, t("action.replace-hint"))));
+    } else if (action?.type === "replace-name") {
+      const option = (key, label) => checkbox(label, action[key] === true, { path: `actions.${index}.${key}` });
+      const wholeWord = option("wholeWord", t("action.whole-word"));
+      wholeWord.hidden = action.regex === true;
+      wholeWord.querySelector("input").disabled = action.regex === true;
+
+      body.append(el("div", { className: "group" },
+        el("div", { className: "find-pair" },
+          textField(t("action.find"), ["actions", index, "find"], "", { mono: true }),
+          el("span", { className: "arrow", "aria-hidden": "true" }, "→"),
+          textField(t("action.replace-with"), ["actions", index, "replace"], "", { mono: true })),
+        slot(`actions.${index}.find`),
+        el("div", { className: "row" },
+          option("regex", t("action.regex")),
+          option("matchCase", t("action.case")),
+          wholeWord)));
     } else if (action?.type !== "remove-emoji") {
       body.append(slot(`actions.${index}.type`));
     }
@@ -275,6 +292,7 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
       el("option", { value: "remove", textContent: t("action.remove") }),
       el("option", { value: "replace", textContent: t("action.replace") }),
       el("option", { value: "keep", textContent: t("action.keep") }),
+      el("option", { value: "replace-name", textContent: t("action.replace-name") }),
       el("option", { value: "remove-emoji", textContent: t("action.emoji") }));
 
     return el("section", {},
@@ -541,7 +559,7 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
       for (let i = 0; i < draft.actions.length - 1; i++) touched.add(`actions.${i}.*`);
       changed();
       const index = draft.actions.length - 1;
-      const first = { remove: "parameter", replace: "parameter.find", keep: "parameters" }[field.value];
+      const first = { remove: "parameter", replace: "parameter.find", keep: "parameters", "replace-name": "find" }[field.value];
       // An action without fields leaves the focus on the menu.
       redraw(first ? `input[data-path="actions.${index}.${first}"], textarea[data-path="actions.${index}.${first}"]` : "select[data-add-action]");
     } else if (field.dataset.replacePath !== undefined) {
@@ -551,7 +569,9 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
       redraw(field.checked ? `input[data-path="${pathKey(path)}"]` : `input[data-replace-path="${field.dataset.replacePath}"]`);
     } else if (field.dataset.path !== undefined && field.type === "checkbox") {
       apply(parsePath(field.dataset.path), field.dataset.invert ? !field.checked : field.checked);
-      refreshFeedback();
+      // "Regular expression" shows or hides another checkbox.
+      if (field.dataset.path.endsWith(".regex")) redraw();
+      else refreshFeedback();
     }
   });
 

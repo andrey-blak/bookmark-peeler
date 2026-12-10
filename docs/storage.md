@@ -120,13 +120,26 @@ Removes emoji from the bookmark's name; the URL is not changed.
 |---|---|---|---|
 | `type` | `"remove-emoji"` | yes | |
 
+### `replace-name`
+
+Finds and replaces text in the bookmark's name, every match; the URL is not changed. A name that would end up empty or blank is left unchanged.
+
+| Field | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `type` | `"replace-name"` | yes | | |
+| `find` | string | yes, not empty | | Text to find, or a JavaScript regular expression (with the `u` flag) when `regex` is on. |
+| `replace` | string | no | `""` | Replacement text. With `regex` it supports the `String.replace` patterns (`$1`, `$&`, …), otherwise it is literal. |
+| `regex` | boolean | no | `false` | `find` is a regular expression. |
+| `matchCase` | boolean | no | `false` | Case-sensitive matching. |
+| `wholeWord` | boolean | no | `false` | Only matches that do not touch a letter, digit or underscore. Ignored when `regex` is on. |
+
 ## Validation
 
 `validateRule` returns issues, each with `path` (array, for example `["actions", 1, "value", "find"]`), `severity` (`"error"` or `"warning"`) and `message`.
 
 | Severity | Cases |
 |---|---|
-| error | no or unknown scope `type`; missing or invalid `host`; `path` containing `?` or `#`; an entry of `except` that is not a plain domain, or an `except` that is not a list; unknown action `type`; empty `parameter` in `remove`; no parameter names, or a name that is not text, in `keep`; `replace` with no non-empty `find`; invalid regular expression; non-text `find` or `replace` |
+| error | no or unknown scope `type`; missing or invalid `host`; `path` containing `?` or `#`; an entry of `except` that is not a plain domain, or an `except` that is not a list; unknown action `type`; empty `parameter` in `remove`; no parameter names, or a name that is not text, in `keep`; `replace` with no non-empty `find`; empty `find` in `replace-name`; invalid regular expression; non-text `find` or `replace` |
 | warning | no actions; `replace` that replaces nothing (no pattern has `replace`); `replace` set on a pattern without `find` |
 
 A rule with errors stays in storage so it can be fixed, but is not applied.
