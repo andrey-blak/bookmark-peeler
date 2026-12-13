@@ -5,7 +5,7 @@ A Firefox add-on that removes or rewrites URL parameters when a bookmark is save
 ## Features
 
 - Cleans a bookmark's URL and name when the bookmark is created, and optionally when edited.
-- Rules apply to all sites, to a domain (subdomains optional), or to a domain and path, with a list of excluded sites per rule.
+- Rules apply to all sites, selected domains (subdomains optional), or to a domain and path, with a list of excluded sites per rule.
 - A rule has one or more actions: 
   - remove parameters, 
   - replace parameter names or values, 

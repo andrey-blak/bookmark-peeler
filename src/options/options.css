@@ -688,6 +688,9 @@ dialog .buttons {
 }
 
 .changes .by {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: GrayText;
   font-size: 0.85em;
 }

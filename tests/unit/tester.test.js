@@ -8,7 +8,7 @@ const visibility = (extra = {}) => ({
   id: "vis",
   enabled: true,
   name: "Example visibility",
-  scope: { type: "host", host: "example.com" },
+  scope: { type: "host", hosts: ["example.com"] },
   actions: [{
     type: "replace",
     parameter: { find: "^visibility$" },
@@ -68,7 +68,7 @@ describe("testRules: current rule", () => {
   });
 
   test("a rule with errors is not applied, and the result says so", () => {
-    const draft = visibility({ scope: { type: "host", host: "" } });
+    const draft = visibility({ scope: { type: "host", hosts: [""] } });
     const result = testRules(EXAMPLE_URL, { draft, rules: [], mode: "current" });
     assert.equal(result.url, EXAMPLE_URL);
     assert.deepEqual(result.changes, []);
@@ -120,7 +120,7 @@ describe("testRules: all rules", () => {
   });
 
   test("rules that are switched off or have errors are left out", () => {
-    const stored = [tracking({ enabled: false }), tracking({ id: "bad", scope: { type: "host", host: "" } })];
+    const stored = [tracking({ enabled: false }), tracking({ id: "bad", scope: { type: "host", hosts: [""] } })];
     const result = testRules(EXAMPLE_URL, { draft: visibility(), rules: stored, mode: "all" });
     assert.equal(result.url, "https://example.com/new?owner=me&visibility=private&utm_source=x");
   });
@@ -132,7 +132,7 @@ describe("testRules: all rules", () => {
   });
 
   test("a rule with errors says so in this mode too", () => {
-    const draft = visibility({ scope: { type: "host", host: "" } });
+    const draft = visibility({ scope: { type: "host", hosts: [""] } });
     const result = testRules(EXAMPLE_URL, { draft, rules: [tracking()], mode: "all" });
     assert.deepEqual(result.notes, ["This rule has errors, so it isn't applied."]);
     assert.equal(result.url, "https://example.com/new?owner=me&visibility=public");
@@ -361,7 +361,7 @@ describe("excluded sites in Try it", () => {
   });
 
   test("other notes still come first when the rule has errors", () => {
-    const draft = visibility({ scope: { type: "host", host: "" } });
+    const draft = visibility({ scope: { type: "host", hosts: [""] } });
     const result = testRules(EXAMPLE_URL, { draft, rules: [], mode: "current", excludedSites: sites });
     assert.deepEqual(result.notes, ["This rule has errors, so it isn't applied.", NOTE]);
   });

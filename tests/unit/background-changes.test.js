@@ -12,7 +12,7 @@ const CLEAN = "https://www.example.com/video?v=Hn4xT9sBq2L";
 
 const removePp = {
   id: "yt",
-  scope: { type: "host", host: "example.com" },
+  scope: { type: "host", hosts: ["example.com"] },
   actions: [{ type: "remove", parameter: "pp" }],
 };
 

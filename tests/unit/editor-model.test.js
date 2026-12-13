@@ -36,7 +36,7 @@ describe("newDraft", () => {
     assert.match(draft.id, RULE_ID);
     assert.equal(draft.enabled, true);
     assert.equal("name" in draft, false);
-    assert.deepEqual(draft.scope, { type: "host", host: "", subdomains: true });
+    assert.deepEqual(draft.scope, { type: "host", hosts: [], subdomains: true });
     assert.deepEqual(draft.actions, []);
   });
 
@@ -46,7 +46,7 @@ describe("newDraft", () => {
 
   test("an untouched draft has an error for the domain and a warning for the actions", () => {
     const issues = validateRule(newDraft());
-    assert.deepEqual(paths(issues), ["scope.host", "actions"]);
+    assert.deepEqual(paths(issues), ["scope.hosts", "actions"]);
   });
 });
 
@@ -99,10 +99,10 @@ describe("scopeMode and setScopeMode", () => {
   });
 
   test("choosing Domain + path adds an empty path, choosing Domain removes it", () => {
-    const host = { type: "host", host: "a.example", subdomains: true };
-    const path = setScopeMode(host, "path");
-    assert.deepEqual(path, { type: "host", host: "a.example", subdomains: true, path: "" });
-    assert.deepEqual(setScopeMode({ ...path, path: "/x" }, "host"), host);
+    const domains = { type: "host", hosts: ["a.example"], subdomains: true };
+    const path = setScopeMode(domains, "path");
+    assert.deepEqual(path, { type: "host", hosts: ["a.example"], host: "a.example", subdomains: true, path: "" });
+    assert.deepEqual(setScopeMode({ ...path, path: "/x" }, "host"), domains);
   });
 
   test("going to All sites and back restores the domain and the path", () => {
@@ -113,7 +113,13 @@ describe("scopeMode and setScopeMode", () => {
   });
 
   test("choosing a domain scope from All sites on a fresh scope gives an empty domain", () => {
-    assert.deepEqual(setScopeMode({ type: "all" }, "host"), { type: "host", host: "", subdomains: true });
+    assert.deepEqual(setScopeMode({ type: "all" }, "host"), { type: "host", hosts: [], subdomains: true });
+  });
+
+  test("Domain + path takes the first domain, and editing it keeps the others", () => {
+    const path = setScopeMode({ type: "host", hosts: ["a.example", "b.example"], subdomains: true }, "path");
+    assert.equal(path.host, "a.example");
+    assert.deepEqual(setScopeMode({ ...path, host: "c.example" }, "host").hosts, ["c.example", "b.example"]);
   });
 
   test("leftovers behind All sites do not count as errors and are not stored", () => {
@@ -325,7 +331,7 @@ describe("summaryText", () => {
 });
 
 describe("isDirty", () => {
-  const base = () => ({ id: "r", enabled: true, name: "A", scope: { type: "host", host: "a.example", subdomains: true }, actions: [{ type: "remove", parameter: "x" }] });
+  const base = () => ({ id: "r", enabled: true, name: "A", scope: { type: "host", hosts: ["a.example"], subdomains: true }, actions: [{ type: "remove", parameter: "x" }] });
 
   test("a copy is not dirty", () => {
     assert.equal(isDirty(base(), base()), false);
@@ -333,7 +339,7 @@ describe("isDirty", () => {
 
   test("any change in the name, scope or actions is dirty", () => {
     assert.equal(isDirty({ ...base(), name: "B" }, base()), true);
-    assert.equal(isDirty(setIn(base(), ["scope", "host"], "b.example"), base()), true);
+    assert.equal(isDirty(setIn(base(), ["scope", "hosts"], ["b.example"]), base()), true);
     assert.equal(isDirty(setIn(base(), ["actions", 0, "parameter"], "y"), base()), true);
     assert.equal(isDirty(addAction(base(), "remove"), base()), true);
   });
@@ -351,12 +357,12 @@ describe("isDirty", () => {
   test("a new draft is clean until something is typed", () => {
     const draft = newDraft();
     assert.equal(isDirty(draft, draft), false);
-    assert.equal(isDirty(setIn(draft, ["scope", "host"], "a"), draft), true);
+    assert.equal(isDirty(setIn(draft, ["scope", "hosts"], ["a"]), draft), true);
   });
 });
 
 describe("canSave and canRevert", () => {
-  const stored = () => ({ id: "r", enabled: true, name: "A", scope: { type: "host", host: "example.com", subdomains: true }, actions: [{ type: "remove", parameter: "x" }] });
+  const stored = () => ({ id: "r", enabled: true, name: "A", scope: { type: "host", hosts: ["example.com"], subdomains: true }, actions: [{ type: "remove", parameter: "x" }] });
 
   test("a stored rule without changes: nothing to save, nothing to revert", () => {
     assert.equal(canSave(stored(), stored(), false), false);
@@ -364,7 +370,7 @@ describe("canSave and canRevert", () => {
   });
 
   test("a stored rule with a change: both are possible", () => {
-    const changed = setIn(stored(), ["scope", "host"], "example.org");
+    const changed = setIn(stored(), ["scope", "hosts"], ["example.org"]);
     assert.equal(canSave(changed, stored(), false), true);
     assert.equal(canRevert(changed, stored()), true);
   });
@@ -383,7 +389,7 @@ describe("canSave and canRevert", () => {
   test("a new rule has something to revert only after a change", () => {
     const fresh = newDraft();
     assert.equal(canRevert(fresh, fresh), false);
-    assert.equal(canRevert(setIn(fresh, ["scope", "host"], "example.com"), fresh), true);
+    assert.equal(canRevert(setIn(fresh, ["scope", "hosts"], ["example.com"]), fresh), true);
   });
 
   test("the switch in the list is not part of the editor, so it does not make anything to save", () => {
@@ -451,7 +457,7 @@ describe("building the Example visibility rule step by step", () => {
   function build() {
     let draft = newDraft();
     draft = setIn(draft, ["name"], "Example visibility");
-    draft = setIn(draft, ["scope", "host"], "example.com");
+    draft = setIn(draft, ["scope", "hosts"], ["example.com"]);
     draft = addAction(draft, "replace");
     draft = setIn(draft, ["actions", 0, "parameter", "find"], "^visibility$");
     draft = setIn(draft, ["actions", 0, "value", "find"], "^public$");

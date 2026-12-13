@@ -1,9 +1,11 @@
 // Rule scope matching: does a rule apply to a given URL?
 //
 // scope = { type: "all", except? }
-//       | { type: "host", host, subdomains?, path?, except? }
+//       | { type: "host", hosts, subdomains?, except? }          a list of domains
+//       | { type: "host", host, path, subdomains?, except? }     one domain and a path
+// A scope with a path has the single domain `host`; without one it has the list `hosts`, and matches any of them.
 //
-// host: "example.com".
+// host, or an entry of hosts: "example.com".
 //   With subdomains (default true) www.example.com matches too.
 // path: optional.
 //   A path without wildcards matches exactly.
@@ -92,6 +94,13 @@ export function isExcluded(url, sites) {
   }
 }
 
+/** The domains of a "host" scope: the one domain of a scope with a path, otherwise the list. */
+export function scopeHosts(scope) {
+  return usableSites(typeof scope?.path === "string" ? [scope.host] : scope?.hosts);
+}
+
+const domainMatches = (scope, hostname) => scopeHosts(scope).some(host => hostMatches(host, scope.subdomains, hostname));
+
 export function matchesScope(scope, url) {
   let parsed;
   try {
@@ -106,7 +115,7 @@ export function matchesScope(scope, url) {
     case "all":
       return true;
     case "host":
-      return hostMatches(scope.host, scope.subdomains, parsed.hostname)
+      return domainMatches(scope, parsed.hostname)
         && pathMatches(scope.path, parsed.pathname);
     default:
       return false;
@@ -129,7 +138,7 @@ export function scopeMismatch(scope, url) {
   if (scope?.type !== "host" && scope?.type !== "all") return null;
 
   if (scope.type === "host") {
-    if (!hostMatches(scope.host, scope.subdomains, parsed.hostname)) return "domain";
+    if (!domainMatches(scope, parsed.hostname)) return "domain";
     if (!pathMatches(scope.path, parsed.pathname)) return "path";
   }
 

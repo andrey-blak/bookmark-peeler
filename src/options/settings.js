@@ -42,7 +42,7 @@ export function createSettings(root, { onCleanOnEdit, onUndoSeconds, onExcludedS
 
   const showSiteMessages = list => {
     const problems = [...siteIssues(list), ...siteDuplicates(list)].sort((a, b) => a.index - b.index);
-    siteMessages.replaceChildren(...problems.map(issue => el("li", {}, t("issue.except-entry", { entry: issue.entry, message: issue.message }))));
+    siteMessages.replaceChildren(...problems.map(issue => el("li", {}, t("issue.site-entry", { entry: issue.entry, message: issue.message }))));
   };
 
   root.replaceChildren(

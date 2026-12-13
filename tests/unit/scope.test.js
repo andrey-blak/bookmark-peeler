@@ -156,12 +156,12 @@ describe("matchesScope", () => {
   });
 
   test("host scope matches the host, with subdomains by default", () => {
-    assert.equal(matchesScope({ type: "host", host: "example.com" }, videoUrl), true);
-    assert.equal(matchesScope({ type: "host", host: "example.net" }, videoUrl), false);
+    assert.equal(matchesScope({ type: "host", hosts: ["example.com"] }, videoUrl), true);
+    assert.equal(matchesScope({ type: "host", hosts: ["example.net"] }, videoUrl), false);
   });
 
   test("host scope can exclude subdomains", () => {
-    const scope = { type: "host", host: "example.com", subdomains: false };
+    const scope = { type: "host", hosts: ["example.com"], subdomains: false };
     assert.equal(matchesScope(scope, videoUrl), false);
     assert.equal(matchesScope(scope, "https://example.com/video?v=1"), true);
   });
@@ -206,13 +206,13 @@ describe("scopeMismatch", () => {
 
   test("null when the scope matches", () => {
     assert.equal(scopeMismatch({ type: "all" }, url), null);
-    assert.equal(scopeMismatch({ type: "host", host: "example.com" }, url), null);
+    assert.equal(scopeMismatch({ type: "host", hosts: ["example.com"] }, url), null);
     assert.equal(scopeMismatch({ type: "host", host: "example.com", path: "/video" }, url), null);
   });
 
   test("says domain when the domain does not match", () => {
-    assert.equal(scopeMismatch({ type: "host", host: "example.net" }, url), "domain");
-    assert.equal(scopeMismatch({ type: "host", host: "example.com", subdomains: false }, url), "domain");
+    assert.equal(scopeMismatch({ type: "host", hosts: ["example.net"] }, url), "domain");
+    assert.equal(scopeMismatch({ type: "host", hosts: ["example.com"], subdomains: false }, url), "domain");
   });
 
   test("says path when the domain matches and the path does not", () => {
@@ -232,7 +232,7 @@ describe("scopeMismatch", () => {
 
 describe("scope exceptions (except)", () => {
   const all = except => ({ type: "all", except });
-  const host = (except, extra = {}) => ({ type: "host", host: "example.com", except, ...extra });
+  const host = (except, extra = {}) => ({ type: "host", host: "example.com", hosts: ["example.com"], except, ...extra });
 
   test("all sites: a URL on an excepted site does not match, any other does", () => {
     assert.equal(matchesScope(all(["example.org"]), "https://example.org/p?a=1"), false);
@@ -276,15 +276,30 @@ describe("scope exceptions (except)", () => {
 describe("scopeMismatch with exceptions", () => {
   test("says except when the URL is on an excepted site", () => {
     assert.equal(scopeMismatch({ type: "all", except: ["example.org"] }, "https://www.example.org/p"), "except");
-    assert.equal(scopeMismatch({ type: "host", host: "example.com", except: ["shop.example.com"] }, "https://shop.example.com/p"), "except");
+    assert.equal(scopeMismatch({ type: "host", hosts: ["example.com"], except: ["shop.example.com"] }, "https://shop.example.com/p"), "except");
   });
 
   test("a domain or path mismatch is reported before the exceptions", () => {
-    assert.equal(scopeMismatch({ type: "host", host: "example.com", except: ["example.org"] }, "https://example.org/"), "domain");
+    assert.equal(scopeMismatch({ type: "host", hosts: ["example.com"], except: ["example.org"] }, "https://example.org/"), "domain");
     assert.equal(scopeMismatch({ type: "host", host: "example.com", path: "/video", except: ["shop.example.com"] }, "https://shop.example.com/other"), "path");
   });
 
   test("null when the scope matches", () => {
     assert.equal(scopeMismatch({ type: "all", except: ["example.org"] }, "https://example.com/"), null);
+  });
+});
+
+describe("a rule with several domains", () => {
+  const scope = { type: "host", hosts: ["example.com", "example.org"] };
+
+  test("matches any of them, with their subdomains", () => {
+    for (const url of ["https://example.com/", "https://www.example.org/p"]) assert.equal(matchesScope(scope, url), true, url);
+    assert.equal(matchesScope(scope, "https://example.net/"), false);
+    assert.equal(matchesScope({ ...scope, subdomains: false }, "https://www.example.org/"), false);
+    assert.equal(scopeMismatch(scope, "https://example.net/"), "domain");
+  });
+
+  test("an empty list matches nothing", () => {
+    assert.equal(matchesScope({ type: "host", hosts: [] }, "https://example.com/"), false);
   });
 });

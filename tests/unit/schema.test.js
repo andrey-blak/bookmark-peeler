@@ -57,7 +57,7 @@ describe("normalizeRule", () => {
   });
 
   test("fills in defaults", () => {
-    const rule = normalizeRule({ scope: { type: "host", host: "a.example" }, actions: [] });
+    const rule = normalizeRule({ scope: { type: "host", hosts: ["a.example"] }, actions: [] });
     assert.match(rule.id, RULE_ID);
     assert.equal(rule.enabled, true);
     assert.equal(rule.scope.subdomains, true);
@@ -79,13 +79,13 @@ describe("normalizeRule", () => {
 
   test("an empty path is dropped, the host is trimmed", () => {
     const { scope } = normalizeRule({ scope: { type: "host", host: " a.example ", path: "" } });
-    assert.equal(scope.host, "a.example");
+    assert.deepEqual(scope.hosts, ["a.example"]);
     assert.equal("path" in scope, false);
   });
 
   test("subdomains: false is kept, anything else means true", () => {
-    assert.equal(normalizeRule({ scope: { type: "host", host: "a.example", subdomains: false } }).scope.subdomains, false);
-    assert.equal(normalizeRule({ scope: { type: "host", host: "a.example", subdomains: "no" } }).scope.subdomains, true);
+    assert.equal(normalizeRule({ scope: { type: "host", hosts: ["a.example"], subdomains: false } }).scope.subdomains, false);
+    assert.equal(normalizeRule({ scope: { type: "host", hosts: ["a.example"], subdomains: "no" } }).scope.subdomains, true);
   });
 
   test("unknown fields are dropped everywhere", () => {
@@ -123,7 +123,7 @@ describe("normalizeRule", () => {
   });
 
   test("is idempotent", () => {
-    const once = normalizeRule({ scope: { type: "host", host: "a.example" }, actions: [{ type: "remove", parameter: "x" }] });
+    const once = normalizeRule({ scope: { type: "host", hosts: ["a.example"] }, actions: [{ type: "remove", parameter: "x" }] });
     assert.deepEqual(normalizeRule(once), once);
   });
 });
@@ -287,28 +287,28 @@ describe("validateRule: scope", () => {
   });
 
   test("a domain is required", () => {
-    const rule = { ...goodRule(), scope: { type: "host", host: "" } };
-    assert.equal(find(validateRule(rule), "scope.host").severity, "error");
+    const rule = { ...goodRule(), scope: { type: "host", hosts: [""] } };
+    assert.equal(find(validateRule(rule), "scope.hosts").severity, "error");
   });
 
   test("a domain must be a plain host name", () => {
     for (const host of ["example.com/video", "example.com:8080", "exam ple.com", "a@b.example", "a.example?x=1", "a.example#x"]) {
-      const rule = { ...goodRule(), scope: { type: "host", host } };
-      assert.equal(find(validateRule(rule), "scope.host")?.severity, "error", host);
+      const rule = { ...goodRule(), scope: { type: "host", hosts: [host] } };
+      assert.equal(find(validateRule(rule), "scope.hosts")?.severity, "error", host);
     }
   });
 
   test("good domains pass, including IP addresses, localhost and non-ASCII names", () => {
     for (const host of ["example.com", "WWW.Example.org", "127.0.0.1", "localhost", "пример.example"]) {
-      const rule = { ...goodRule(), scope: { type: "host", host } };
-      assert.equal(find(validateRule(rule), "scope.host"), undefined, host);
+      const rule = { ...goodRule(), scope: { type: "host", hosts: [host] } };
+      assert.equal(find(validateRule(rule), "scope.hosts"), undefined, host);
     }
   });
 
   test("wildcards in the domain are rejected, with a message that points to the Include subdomains option", () => {
     for (const host of ["*.example.com", "example.*", "*"]) {
-      const rule = { ...goodRule(), scope: { type: "host", host } };
-      const issue = find(validateRule(rule), "scope.host");
+      const rule = { ...goodRule(), scope: { type: "host", hosts: [host] } };
+      const issue = find(validateRule(rule), "scope.hosts");
       assert.equal(issue?.severity, "error", host);
       assert.match(issue.message, /wildcard/i);
       assert.match(issue.message, /subdomains/i);
@@ -386,7 +386,7 @@ describe("validateRule: actions", () => {
   });
 
   test("issues carry a message", () => {
-    const issues = validateRule({ scope: { type: "host", host: "" }, actions: [{ type: "remove", parameter: "" }] });
+    const issues = validateRule({ scope: { type: "host", hosts: [""] }, actions: [{ type: "remove", parameter: "" }] });
     assert.equal(issues.length, 2);
     for (const issue of issues) assert.ok(issue.message.length > 0);
   });
@@ -408,7 +408,7 @@ describe("usableRules", () => {
   });
 
   test("drops every rule that has an error", () => {
-    const broken = { ...goodRule(), id: "bad", scope: { type: "host", host: "" } };
+    const broken = { ...goodRule(), id: "bad", scope: { type: "host", hosts: [""] } };
     assert.deepEqual(usableRules([broken, goodRule()]).map(r => r.id), ["r1"]);
   });
 
@@ -460,8 +460,8 @@ describe("scope exceptions in rules", () => {
   test("the list is kept for both scope types, trimmed, without blank entries", () => {
     assert.deepEqual(normalizeRule(withScope({ type: "all", except: [" example.org ", "", "  ", "example.net"] })).scope, { type: "all", except: ["example.org", "example.net"] });
     assert.deepEqual(
-      normalizeRule(withScope({ type: "host", host: "example.com", except: ["shop.example.com"] })).scope,
-      { type: "host", host: "example.com", subdomains: true, except: ["shop.example.com"] },
+      normalizeRule(withScope({ type: "host", hosts: ["example.com"], except: ["shop.example.com"] })).scope,
+      { type: "host", hosts: ["example.com"], subdomains: true, except: ["shop.example.com"] },
     );
   });
 
@@ -482,7 +482,7 @@ describe("scope exceptions in rules", () => {
 
   test("a list of plain domains has no issues, on every scope type", () => {
     assert.deepEqual(validateRule(withScope({ type: "all", except: ["example.org", "www.example.net"] })), []);
-    assert.deepEqual(validateRule(withScope({ type: "host", host: "example.com", except: ["shop.example.com"] })), []);
+    assert.deepEqual(validateRule(withScope({ type: "host", hosts: ["example.com"], except: ["shop.example.com"] })), []);
   });
 
   test("an entry that is not a plain domain is an error on the list, so the rule is not applied", () => {
@@ -561,5 +561,25 @@ describe("newId", () => {
 
   test("differs between calls", () => {
     assert.equal(new Set(Array.from({ length: 1000 }, newId)).size, 1000);
+  });
+});
+
+describe("the list of domains of a rule", () => {
+  const rule = hosts => ({ scope: { type: "host", hosts }, actions: [{ type: "remove", parameter: "a" }] });
+  const issues = hosts => validateRule(rule(hosts)).map(issue => [issue.severity, issue.path.join(".")]);
+
+  test("is trimmed, without blank lines", () => {
+    assert.deepEqual(normalizeRule(rule([" a.example ", "", "b.example"])).scope.hosts, ["a.example", "b.example"]);
+  });
+
+  test("needs at least one domain, each a plain one; a repeat only warns", () => {
+    assert.deepEqual(issues(["a.example", "b.example"]), []);
+    assert.deepEqual(issues([]), [["error", "scope.hosts"]]);
+    assert.deepEqual(issues(["a.example", "b.example/x"]), [["error", "scope.hosts"]]);
+    assert.deepEqual(issues(["a.example", "A.example"]), [["warning", "scope.hosts"]]);
+  });
+
+  test("a stored rule with the old single host and no path is not migrated", () => {
+    assert.deepEqual(normalizeRule({ scope: { type: "host", host: "a.example" } }).scope.hosts, []);
   });
 });

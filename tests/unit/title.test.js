@@ -49,7 +49,7 @@ describe("the remove-emoji action", () => {
   test("applies only where the rule applies", () => {
     assert.equal(cleanTitle("🔥 a", URL_, [rule]), "a");
     assert.equal(cleanTitle("🔥 a", URL_, [{ ...rule, enabled: false }]), "🔥 a");
-    assert.equal(cleanTitle("🔥 a", URL_, [{ ...rule, scope: { type: "host", host: "example.org" } }]), "🔥 a");
+    assert.equal(cleanTitle("🔥 a", URL_, [{ ...rule, scope: { type: "host", hosts: ["example.org"] } }]), "🔥 a");
     assert.equal(cleanTitle("🔥 a", "place:sort=8", [rule]), "🔥 a");
   });
 });

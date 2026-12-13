@@ -213,26 +213,27 @@ describe("setEnabled", () => {
 describe("scopeLabel, ruleTitle and ruleSubtitle", () => {
   test("describes each scope", () => {
     assert.equal(scopeLabel({ type: "all" }), "All sites");
-    assert.equal(scopeLabel({ type: "host", host: "example.com" }), "example.com");
+    assert.equal(scopeLabel({ type: "host", hosts: ["example.com"] }), "example.com");
+    assert.equal(scopeLabel({ type: "host", hosts: ["example.com", "example.org"] }), "example.com, example.org");
     assert.equal(scopeLabel({ type: "host", host: "example.com", path: "/video" }), "example.com/video");
     assert.equal(scopeLabel({ type: "host", host: "example.com", path: "video" }), "example.com/video");
     assert.equal(scopeLabel({ type: "host", host: "example.com", path: "/albums/*" }), "example.com/albums/*");
   });
 
   test("mentions when subdomains are off", () => {
-    assert.equal(scopeLabel({ type: "host", host: "example.com", subdomains: false }), "example.com (no subdomains)");
+    assert.equal(scopeLabel({ type: "host", hosts: ["example.com"], subdomains: false }), "example.com (no subdomains)");
   });
 
   test("an incomplete scope has no label", () => {
-    assert.equal(scopeLabel({ type: "host", host: "" }), "");
+    assert.equal(scopeLabel({ type: "host", hosts: [""] }), "");
     assert.equal(scopeLabel({}), "");
     assert.equal(scopeLabel(undefined), "");
   });
 
   test("the title is the name, else the scope, else a placeholder", () => {
     assert.equal(ruleTitle(rule("a", { name: "Tracking" })), "Tracking");
-    assert.equal(ruleTitle(rule("a", { scope: { type: "host", host: "a.example" } })), "a.example");
-    assert.equal(ruleTitle(rule("a", { scope: { type: "host", host: "" } })), "Untitled rule");
+    assert.equal(ruleTitle(rule("a", { scope: { type: "host", hosts: ["a.example"] } })), "a.example");
+    assert.equal(ruleTitle(rule("a", { scope: { type: "host", hosts: [""] } })), "Untitled rule");
   });
 
   test("the subtitle is the scope, shown only under a name", () => {
@@ -251,12 +252,12 @@ describe("ruleStatus", () => {
   });
 
   test("a rule with an error", () => {
-    assert.equal(ruleStatus(rule("a", { scope: { type: "host", host: "" } })), "error");
+    assert.equal(ruleStatus(rule("a", { scope: { type: "host", hosts: [""] } })), "error");
   });
 
   test("an error wins over a warning", () => {
     const status = ruleStatus(rule("a", {
-      scope: { type: "host", host: "" },
+      scope: { type: "host", hosts: [""] },
       actions: [],
     }));
     assert.equal(status, "error");
@@ -352,12 +353,12 @@ describe("ruleInitial", () => {
   });
 
   test("without a name it comes from the domain, or all sites", () => {
-    assert.equal(ruleInitial(rule("a", { scope: { type: "host", host: "news.example.com" } })), "N");
+    assert.equal(ruleInitial(rule("a", { scope: { type: "host", hosts: ["news.example.com"] } })), "N");
     assert.equal(ruleInitial(rule("a")), "A");
   });
 
   test("a rule with nothing to show gets U for untitled", () => {
-    assert.equal(ruleInitial(rule("a", { scope: { type: "host", host: "" } })), "U");
+    assert.equal(ruleInitial(rule("a", { scope: { type: "host", hosts: [""] } })), "U");
   });
 
   test("works with letters outside the basic alphabet", () => {

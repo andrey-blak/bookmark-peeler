@@ -7,7 +7,7 @@ const folder = (id, children) => ({ id, type: "folder", title: `Folder ${id}`, c
 
 const rules = [
   { id: "trk", scope: { type: "all" }, actions: [{ type: "remove", parameter: "utm_*" }] },
-  { id: "yt", scope: { type: "host", host: "example.net" }, actions: [{ type: "remove", parameter: "pp" }] },
+  { id: "yt", scope: { type: "host", hosts: ["example.net"] }, actions: [{ type: "remove", parameter: "pp" }] },
 ];
 
 describe("flattenBookmarks", () => {
@@ -59,7 +59,7 @@ describe("planClean", () => {
 
   test("uses only enabled rules without errors", () => {
     const off = { ...rules[0], enabled: false };
-    const broken = { id: "bad", scope: { type: "host", host: "" }, actions: [{ type: "remove", parameter: "*" }] };
+    const broken = { id: "bad", scope: { type: "host", hosts: [""] }, actions: [{ type: "remove", parameter: "*" }] };
     const { changes } = planClean(list, [off, broken, rules[1]]);
     assert.deepEqual(changes.map(c => c.id), ["3"]);
   });

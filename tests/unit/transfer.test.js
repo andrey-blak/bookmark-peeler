@@ -126,7 +126,7 @@ describe("parseImport", () => {
   });
 
   test("rules with errors are kept so they can be fixed", () => {
-    const text = JSON.stringify({ schemaVersion: 1, rules: [{ id: "bad", scope: { type: "host", host: "" }, actions: [] }] });
+    const text = JSON.stringify({ schemaVersion: 1, rules: [{ id: "bad", scope: { type: "host", hosts: [""] }, actions: [] }] });
     const { rules } = parseImport(text);
     assert.equal(rules.length, 1);
     assert.ok(validateRule(rules[0]).some(i => i.severity === "error"));
@@ -143,7 +143,7 @@ describe("summarizeImport", () => {
   test("counts the rules, those with errors and those whose id already exists", () => {
     const imported = config([
       rule("a"),
-      rule("b", { scope: { type: "host", host: "" } }),
+      rule("b", { scope: { type: "host", hosts: [""] } }),
       rule("c", { actions: [] }),
       rule("d"),
     ]);

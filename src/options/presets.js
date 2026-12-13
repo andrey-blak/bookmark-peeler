@@ -24,7 +24,7 @@ export const PRESETS = [
     description: t("preset.youtube.description"),
     rule: {
       name: t("preset.youtube.title"),
-      scope: { type: "host", host: "youtube.com" },
+      scope: { type: "host", hosts: ["youtube.com"] },
       actions: ["si", "pp", "feature"].map(remove),
     },
   },

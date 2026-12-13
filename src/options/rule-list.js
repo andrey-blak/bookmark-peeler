@@ -3,6 +3,7 @@
 
 import { validateRule, hasErrors } from "../core/schema.js";
 import { t } from "../core/text.js";
+import { scopeHosts } from "../core/scope.js";
 
 const inRange = (index, length) => Number.isInteger(index) && index >= 0 && index < length;
 
@@ -127,14 +128,14 @@ export function setEnabled(rules, index, enabled) {
   return rules.map((rule, i) => (i === index ? { ...rule, enabled } : rule));
 }
 
-/** Short text for where a rule applies: "All sites", "example.com/video". Empty when the scope is incomplete. */
+/** Short text for where a rule applies: "All sites", "example.com, example.org", "example.com/video". Empty when the scope is incomplete. */
 export function scopeLabel(scope) {
   if (scope?.type === "all") return t("rule.all-sites");
 
-  const host = typeof scope?.host === "string" ? scope.host.trim() : "";
-  if (scope?.type !== "host" || host === "") return "";
+  const hosts = scope?.type === "host" ? scopeHosts(scope) : [];
+  if (hosts.length === 0) return "";
 
-  let label = host;
+  let label = hosts.join(", ");
   if (typeof scope.path === "string" && scope.path !== "") {
     label += scope.path.startsWith("/") ? scope.path : "/" + scope.path;
   }

@@ -49,7 +49,7 @@ To try this without the editor, put a rule into storage from the add-on's own co
 
    ```js
    await seed([{
-     scope: { type: "host", host: "example.com" },
+     scope: { type: "host", hosts: ["example.com"] },
      actions: [{ type: "remove", parameter: "pp" }]
    }])
    ```
@@ -72,9 +72,9 @@ To get several rules quickly, put them into storage from the add-on's console wi
 await seed([
   { name: "Tracking parameters", scope: { type: "all" }, actions: [{ type: "remove", parameter: "utm_*" }] },
   { name: "Example", scope: { type: "host", host: "example.com", path: "/video" }, actions: [{ type: "remove", parameter: "pp" }] },
-  { name: "Has an error", scope: { type: "host", host: "" }, actions: [{ type: "remove", parameter: "x" }] },
-  { name: "Switched off", enabled: false, scope: { type: "host", host: "example.org", subdomains: false }, actions: [] },
-  { scope: { type: "host", host: "news.example.com" }, actions: [{ type: "remove", parameter: "ref" }] }
+  { name: "Has an error", scope: { type: "host", hosts: [""] }, actions: [{ type: "remove", parameter: "x" }] },
+  { name: "Switched off", enabled: false, scope: { type: "host", hosts: ["example.org"], subdomains: false }, actions: [] },
+  { scope: { type: "host", hosts: ["news.example.com"] }, actions: [{ type: "remove", parameter: "ref" }] }
 ])
 ```
 
@@ -101,13 +101,13 @@ The shortcuts, for reference: Up and Down select a rule, Ctrl+Up and Ctrl+Down m
 
 Start with the rules from the previous section, or an empty list.
 
-1. Add rule: the editor opens with an empty Name, Scope "Domain" and an empty Domain showing the `example.com` placeholder. The list gets an italic "New rule" row. No error or warning is visible yet, as long as the Try it URL field is empty.
-2. Type `example.com` in Domain: the row gets a • (unsaved changes). Open the "Add action…" menu: it offers only "Remove parameter", "Replace" and "Keep only these parameters", and nothing that does nothing. Choose the replace action: a card appears with the focus in the Find box of "Parameter name", and no message yet.
+1. Add rule: the editor opens with an empty Name, Scope "Domain" and an empty "Domains, one per line" box showing the `example.com` placeholder. The list gets an italic "New rule" row. No error or warning is visible yet, as long as the Try it URL field is empty.
+2. Type `example.com` in the Domains box: the row gets a • (unsaved changes). Open the "Add action…" menu: it offers only "Remove parameter", "Replace" and "Keep only these parameters", and nothing that does nothing. Choose the replace action: a card appears with the focus in the Find box of "Parameter name", and no message yet.
 3. Fill in Find `^visibility$` under "Parameter name", leave "Replace with" unticked there, and under "Parameter value" Find `^public$` and, with "Replace with" ticked, `private`. Then type `(` in the Find box of the value: a red message about the regular expression appears under it, the field is outlined, and the line next to Save says "1 error. The rule isn't applied until the error is fixed." Fix the pattern.
 4. Untick "Replace with" under "Parameter value": a warning "Nothing is replaced..." appears; tick it again: the replacement field is enabled and empty.
-5. Press Save (and, in another rule, Ctrl+S while typing in a field: Firefox's "Save page" must not open). The row gets the name, or the domain when the name is empty, the • goes, and "Saved." is shown. Reload the page: the rule is there and opens with the same values.
+5. Press Save (and, in another rule, Ctrl+S while typing in a field: Firefox's "Save page" must not open). The row gets the name, or the domains when the name is empty, the • goes, and "Saved." is shown. Reload the page: the rule is there and opens with the same values.
 6. With a saved rule open, change a field and press Revert: the stored values come back. On a new rule, Revert clears the form.
-7. Scope: "All sites" hides Domain, Include subdomains and Path; going back to "Domain" brings the domain back; "Domain + path" shows Path and a hint about `*` and `**`. Enter `/new` and save.
+7. Scope: "All sites" hides the domain fields, Include subdomains and Path; going back to "Domain" brings the domains back; "Domain + path" shows Path and a hint about `*` and `**`. Enter `/new` and save.
 8. Add a "Remove parameter" action with `utm_*`, then delete it with its trash button; the focus moves to the Add action menu. Delete an action that is not the last one: the actions after it move up and keep their values.
 9. Unsaved changes: change a field of a rule, then click another rule. A dialog offers Save, Discard and Cancel. Cancel (or Esc) stays; Discard switches and drops the changes; Save stores them and then switches. The same happens for Add rule and Duplicate, and with Up and Down in the list.
 10. Duplicate: a new unsaved row appears, the Name is "<name> copy" (empty when the rule had none), and the scope and actions are the same. Changing the copy does not change the original.
@@ -115,8 +115,8 @@ Start with the rules from the previous section, or an empty list.
 12. Delete the open rule from the list: the next rule opens in the editor (or the editor empties when it was the last). Ctrl+Z brings it back.
 13. Switch a rule off in the list while it is open in the editor, then Save an edit: the rule stays off.
 14. Open the page in two tabs: save a change in one; the other tab, if it has no unsaved changes, shows it.
-15. Messages on opening a stored rule: a rule without actions shows "This rule has no actions, so it does nothing." under "Actions" as soon as it is opened. Save a new rule without actions, select another rule and come back: the warning is still there. "Has an error" shows "Enter a domain." under Domain at once. After changing a field of a stored rule and pressing Revert, the messages are still shown. A new rule shows no message until you type in it.
-16. Domain and path fields: the Path placeholder is `video` and its hint shows `albums/*` and `a/**`, with no leading slash. Typing `*.example.com` in Domain shows "Wildcards aren't supported in the domain. Tick “Include subdomains” to cover subdomains." A path without the leading slash (`new`) still matches `/new`.
+15. Messages on opening a stored rule: a rule without actions shows "This rule has no actions, so it does nothing." under "Actions" as soon as it is opened. Save a new rule without actions, select another rule and come back: the warning is still there. "Has an error" shows "Enter a domain." under the Domains box at once. After changing a field of a stored rule and pressing Revert, the messages are still shown. A new rule shows no message until you type in it.
+16. Domain and path fields: the Path placeholder is `video` and its hint shows `albums/*` and `a/**`, with no leading slash. Typing `*.example.com` in Domain (with "Domain + path") shows "Wildcards aren't supported in the domain. Tick “Include subdomains” to cover subdomains." A path without the leading slash (`new`) still matches `/new`.
 17. End to end: create "Remove pp" for `example.com`, action Remove parameter `pp`, and Save. Bookmark an example.com URL with `&pp=...`: the saved bookmark has no `pp`.
 18. A stored rule that you have just opened has both greyed out. Change a field: both become active, and Ctrl+S saves. Change it back to what it was: both are greyed out again. Save: Save and Revert are greyed out, and "Saved." is shown. With Save greyed out, Ctrl+S does nothing, and the browser's own "Save page" dialog does not open either.
 19. A new rule from Add rule, Duplicate or a preset has Save active at once, so a preset or a copy can be saved as it is. Revert is greyed out until you change something, and then clears the form. After Save, the rule is stored and both buttons are greyed out. Switching a rule on or off in the list does not make Save active.
@@ -162,7 +162,7 @@ Have two or three rules, for example "Tracking parameters" and the Example visib
 ### Clean when edited
 
 1. In the add-on's console, switch the setting on and add the Example rule from "Background wiring":
-   `await seed([{ scope: { type: "host", host: "example.com" }, actions: [{ type: "remove", parameter: "pp" }] }], { cleanOnEdit: true })`
+   `await seed([{ scope: { type: "host", hosts: ["example.com"] }, actions: [{ type: "remove", parameter: "pp" }] }], { cleanOnEdit: true })`
 2. Make a bookmark of any other page. Open its Properties (Library, or right-click, Edit Bookmark…), and set its Location to `https://www.example.com/video?v=Hn4xT9sBq2L&pp=qvRtLd8aWk%3D%3D`. After saving, the Location shows no `pp`.
 3. Change only the title of a bookmark that has such an URL: the URL is not touched (only what was edited is cleaned).
 4. Switch the setting off (`cleanOnEdit: false`) and repeat step 2: the URL keeps its `pp`.
@@ -187,6 +187,13 @@ Open a new rule with scope All sites and add the action "Replace in name".
 2. Find `cat`, replace with `dog`. In "Try it", with `https://example.com/` and the name `Cat concat`, the name is `dog condog`. Tick "Case sensitive": `Cat condog`. Untick it and tick "Whole word": `dog concat`.
 3. Tick "Regular expression": "Whole word" disappears, and comes back as it was when unticked. With it ticked, Find ` - YouTube$`, replacement empty: the name `Song - YouTube` becomes `Song`. Find `(`: an error about the regular expression is shown.
 4. Save, run "Clean existing bookmarks…": the preview marks the replaced text in the old and the new name.
+
+### Several domains
+
+1. A rule with scope "Domain" has the box "Domains, one per line". Enter `example.com` and `example.org` and remove `utm_*`: in "Try it", `utm_source` is removed on both, and not on `example.net`. "Include subdomains" applies to both.
+2. The list shows the domains separated by commas under the name, cut with an ellipsis when they do not fit. An unnamed rule has them as its title.
+3. A bad line shows a message naming it; the same domain twice shows a warning.
+4. Switch to "Domain + path": the Domain field has the first domain. Switch back to "Domain": both are there.
 
 ### Settings and "Clean existing bookmarks"
 
@@ -274,7 +281,7 @@ Open a rule and add the action from the Add action menu. Put `https://example.co
 Clear the Try it URL field (reload the page) and open a new rule with Add rule.
 
 1. Add a Remove action and leave the parameter empty. It shows no error messages. Add a Replace aciton and leave it empty. Adding an action reveals the errors of the action above it, "Enter a parameter name.". Add a Keep action and type `v` in it. Now Remove action has error "Enter a pattern for the parameter or the value.".
-2. Start with a fresh new rule and add one empty Remove action. Put `https://example.com/video?v=Hn4xT9sBq2L&si=abc` in "Try it": every message in the rule shows at once, including the empty Domain ("Enter a domain.") and the empty Remove card, and the note "This rule has errors, so it isn't applied." now has red messages to point at. The line next to Save counts the errors.
+2. Start with a fresh new rule and add one empty Remove action. Put `https://example.com/video?v=Hn4xT9sBq2L&si=abc` in "Try it": every message in the rule shows at once, including the empty Domains box ("Enter a domain.") and the empty Remove card, and the note "This rule has errors, so it isn't applied." now has red messages to point at. The line next to Save counts the errors.
 3. Clear the URL: the messages stay. Then open another new rule with Add rule: its messages are hidden again. Fill in the Try it URL, then open another new rule with Add rule (the URL stays): its messages show at once, including those of an empty action you add. Clearing the URL in that rule does not hide them.
 
 ### Stray & signs in "What changed"
@@ -306,7 +313,7 @@ Have a rule that removes `utm_*` on all sites, and bookmarks on `example.com`, `
 
 Have a rule for all sites that removes `utm_*`, and bookmarks on `example.com`, `www.example.com` and `example.org` that have `?utm_source=x`.
 
-1. In "Applies to", below the Scope, Domain, Include subdomains and Path fields, there is a closed section "Excluded sites" with an arrow, for All sites, Domain and Domain + path. Open it: a text box labelled "Domains, one per line" with the placeholder `example.com`, and the hint "The rule does nothing on these sites. Subdomains are included." A rule that has excluded sites opens with the section already open; a rule without any opens it closed, and stays as the user left it while the rule is open. The text box has two lines when empty, and grows with its text.
+1. In "Applies to", below the Scope, domain, Include subdomains and Path fields, there is a closed section "Excluded sites" with an arrow, for All sites, Domain and Domain + path. Open it: a text box labelled "Domains, one per line" with the placeholder `example.com`, and the hint "The rule does nothing on these sites. Subdomains are included." A rule that has excluded sites opens with the section already open; a rule without any opens it closed, and stays as the user left it while the rule is open. The text box has two lines when empty, and grows with its text.
 2. Type `example.com`: the rule is now unsaved (the • mark, Save is active). Save and reload the page: the text box still has `example.com`.
 3. Bookmark `https://example.com/p?utm_source=x` and `https://www.example.com/p?utm_source=x`: both keep `utm_source`. Bookmark `https://example.org/p?utm_source=x`: it loses it.
 4. Put `https://example.com/p?utm_source=x` in "Try it": the URL is unchanged, "What changed" is empty, and the note says "This rule doesn't apply to this URL: the site is in its exceptions." This is the same with "All rules" and with "Current rule" selected. A URL on `example.org` is changed and has no such note.
@@ -335,9 +342,9 @@ Have a rule for all sites that removes `utm_*`, and bookmarks on `example.com`, 
 
 ### Rule editor: fields
 
-1. "Applies to" is one column, each field with its label above it and the same space between all of them: Scope, Domain, the checkbox "Include subdomains", and, for "Domain + path", Path with its hint. A message about a field appears right under that field.
+1. "Applies to" is one column, each field with its label above it and the same space between all of them: Scope, the domain field, the checkbox "Include subdomains", and, for "Domain + path", Path with its hint. A message about a field appears right under that field.
 2. The rule's Excluded sites box starts two lines high, cannot be made smaller, and grows with its text up to ten lines, then scrolls. It can be resized by hand. Open another rule and come back: a long list has its full height at once.
-3. The Scope menu is only as wide as its text, not the whole width, and its text is as large as the text in the Name and Domain boxes. The "Add action…" menu has the same text size.
+3. The Scope menu is only as wide as its text, not the whole width, and its text is as large as the text in the Name and domain boxes. The "Add action…" menu has the same text size.
 
 ### Action cards: look and collapsing
 

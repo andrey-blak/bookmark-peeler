@@ -50,12 +50,14 @@ function normalizeScope(raw) {
   if (raw.type === "all") return except.length > 0 ? { type: "all", except } : { type: "all" };
 
   if (raw.type === "host") {
-    const scope = {
-      type: "host",
-      host: isText(raw.host) ? raw.host.trim() : "",
-      subdomains: raw.subdomains !== false,
-    };
-    if (isText(raw.path) && raw.path.trim() !== "") scope.path = raw.path.trim();
+    const subdomains = raw.subdomains !== false;
+    const host = isText(raw.host) ? raw.host.trim() : "";
+    const path = isText(raw.path) ? raw.path.trim() : null;
+
+    // A path left empty makes it a rule for that domain alone.
+    const scope = path
+      ? { type: "host", host, subdomains, path }
+      : { type: "host", hosts: cleanList(path === "" ? [host] : raw.hosts), subdomains };
     if (except.length > 0) scope.except = except;
     return scope;
   }
@@ -183,21 +185,37 @@ export function readConfig(stored) {
 const error = (path, message) => ({ path, severity: "error", message });
 const warning = (path, message) => ({ path, severity: "warning", message });
 
+const describeSites = issues => issues.map(issue => t("issue.site-entry", { entry: issue.entry, message: issue.message })).join(" ");
+
+// The domains of a rule without a path: at least one, each a plain domain name.
+function validateHosts(hosts) {
+  const at = ["scope", "hosts"];
+  if (cleanList(hosts).length === 0) return [error(at, t("issue.host-empty"))];
+
+  const result = [];
+  const bad = siteIssues(hosts).map(issue => (issue.entry.includes("*") ? { ...issue, message: t("issue.host-wildcard") } : issue));
+  if (bad.length > 0) result.push(error(at, describeSites(bad)));
+
+  const repeats = siteDuplicates(hosts);
+  if (repeats.length > 0) result.push(warning(at, describeSites(repeats)));
+
+  return result;
+}
+
 // The sites where the rule does nothing must be plain domains. A bad entry is an error, so the rule is not applied
 // instead of running on a site that was meant to be left alone.
 function validateExceptions(except) {
   if (except === undefined) return [];
   if (!Array.isArray(except)) return [error(["scope", "except"], t("issue.except-not-list"))];
 
-  const describe = issues => issues.map(issue => t("issue.except-entry", { entry: issue.entry, message: issue.message })).join(" ");
   const result = [];
 
   const bad = siteIssues(except);
-  if (bad.length > 0) result.push(error(["scope", "except"], describe(bad)));
+  if (bad.length > 0) result.push(error(["scope", "except"], describeSites(bad)));
 
   // A repeat does no harm, so it only warns.
   const repeats = siteDuplicates(except);
-  if (repeats.length > 0) result.push(warning(["scope", "except"], describe(repeats)));
+  if (repeats.length > 0) result.push(warning(["scope", "except"], describeSites(repeats)));
 
   return result;
 }
@@ -206,6 +224,8 @@ function validateScope(scope) {
   if (scope?.type === "all") return validateExceptions(scope.except);
 
   if (scope?.type !== "host") return [error(["scope", "type"], t("issue.scope-type"))];
+
+  if (scope.path === undefined) return [...validateHosts(scope.hosts), ...validateExceptions(scope.except)];
 
   const issues = [];
 
@@ -217,12 +237,10 @@ function validateScope(scope) {
     issues.push(error(["scope", "host"], t("site.invalid")));
   }
 
-  if (scope.path !== undefined) {
-    if (!isText(scope.path)) {
-      issues.push(error(["scope", "path"], t("issue.path-text")));
-    } else if (/[?#]/.test(scope.path)) {
-      issues.push(error(["scope", "path"], t("issue.path-chars")));
-    }
+  if (!isText(scope.path)) {
+    issues.push(error(["scope", "path"], t("issue.path-text")));
+  } else if (/[?#]/.test(scope.path)) {
+    issues.push(error(["scope", "path"], t("issue.path-chars")));
   }
 
   issues.push(...validateExceptions(scope.except));

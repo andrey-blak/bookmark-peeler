@@ -7,7 +7,7 @@ const CLEAN = "https://www.example.com/video?v=Hn4xT9sBq2L";
 
 const removePp = {
   id: "yt",
-  scope: { type: "host", host: "example.com" },
+  scope: { type: "host", hosts: ["example.com"] },
   actions: [{ type: "remove", parameter: "pp" }],
 };
 
@@ -67,7 +67,7 @@ describe("handleBookmarkCreated", () => {
   });
 
   test("a rule with errors is skipped while the valid rules still apply", async () => {
-    const broken = { id: "bad", scope: { type: "host", host: "" }, actions: [{ type: "remove", parameter: "v" }] };
+    const broken = { id: "bad", scope: { type: "host", hosts: [""] }, actions: [{ type: "remove", parameter: "v" }] };
     const { deps, calls } = setup(config([broken, removePp]));
     await handleBookmarkCreated({ id: "b1", url: VIDEO_URL }, deps);
     assert.deepEqual(calls.updates, [["b1", { url: CLEAN }]]);

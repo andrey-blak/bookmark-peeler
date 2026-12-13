@@ -40,10 +40,10 @@ describe("presetDraft", () => {
   test("shares nothing with the preset or with other drafts", () => {
     const first = presetDraft(byId("youtube"));
     first.actions[0].parameter = "changed";
-    first.scope.host = "changed.example";
+    first.scope.hosts[0] = "changed.example";
     const second = presetDraft(byId("youtube"));
     assert.equal(second.actions[0].parameter, "si");
-    assert.equal(second.scope.host, "youtube.com");
+    assert.deepEqual(second.scope.hosts, ["youtube.com"]);
   });
 });
 

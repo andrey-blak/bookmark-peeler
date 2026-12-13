@@ -5,7 +5,7 @@ import { cleanUrl, cleanUrlTraced } from "../../src/core/engine.js";
 const VIDEO_URL = "https://www.example.com/video?v=Hn4xT9sBq2L&pp=qvRtLd8aWk%3D%3D";
 
 const removePp = {
-  scope: { type: "host", host: "example.com" },
+  scope: { type: "host", hosts: ["example.com"] },
   actions: [{ type: "remove", parameter: "pp" }],
 };
 const removeUtm = {
@@ -105,7 +105,7 @@ describe("cleanUrl: several rules and actions", () => {
 
   test("the Example visibility example", () => {
     const rule = {
-      scope: { type: "host", host: "example.net" },
+      scope: { type: "host", hosts: ["example.net"] },
       actions: [{
         type: "replace",
         parameter: { find: "^visibility$" },
@@ -178,7 +178,7 @@ describe("cleanUrlTraced", () => {
   const removeUtm = (id = "utm") => ({ id, scope: { type: "all" }, actions: [{ type: "remove", parameter: "utm_*" }] });
   const visibility = {
     id: "vis",
-    scope: { type: "host", host: "example.net" },
+    scope: { type: "host", hosts: ["example.net"] },
     actions: [{ type: "replace", parameter: { find: "^visibility$" }, value: { find: "^public$", replace: "private" } }],
   };
 
@@ -283,7 +283,7 @@ describe("cleanUrlTraced", () => {
   });
 
   test("disabled rules and rules whose scope does not match leave no trace", () => {
-    const rules = [{ ...removeUtm(), enabled: false }, { ...removeUtm("other"), scope: { type: "host", host: "other.example" } }];
+    const rules = [{ ...removeUtm(), enabled: false }, { ...removeUtm("other"), scope: { type: "host", hosts: ["other.example"] } }];
     assert.deepEqual(cleanUrlTraced("https://example.org/?utm_source=x", rules).changes, []);
   });
 });

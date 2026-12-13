@@ -12,7 +12,7 @@ export const pathKey = path => path.join(".");
 
 /** A new rule: enabled, scope Domain with an empty domain, no actions. */
 export function newDraft() {
-  return normalizeRule({ scope: { type: "host", host: "", subdomains: true }, actions: [] });
+  return normalizeRule({ scope: { type: "host", hosts: [], subdomains: true }, actions: [] });
 }
 
 /** Returns a copy of `target` with the value at `path` set; missing objects on the way are created. */
@@ -53,18 +53,24 @@ export function scopeMode(scope) {
 }
 
 /**
- * Switches the Scope select. The fields of the other modes are kept, so going to All sites and back
- * brings the domain and the path back; they are dropped when the rule is stored.
+ * Switches the Scope select. Going to All sites and back keeps the domain fields.
+ * "Domain + path" has one domain: it starts with the first of the list, and going back to "Domain"
+ * puts it in the first place again, keeping the others. The path is dropped there.
  */
 export function setScopeMode(scope, mode) {
   if (mode === "all") return { ...scope, type: "all" };
 
-  const host = { ...scope, type: "host", host: scope.host ?? "", subdomains: scope.subdomains ?? true };
+  const subdomains = scope.subdomains ?? true;
+  const { host, path, hosts, ...rest } = scope;
 
-  if (mode === "path") return { ...host, path: scope.path ?? "" };
+  if (mode === "path") {
+    const first = host ?? (hosts ?? []).map(entry => entry.trim()).find(entry => entry !== "") ?? "";
+    return { ...rest, type: "host", subdomains, ...(hosts && { hosts }), host: first, path: path ?? "" };
+  }
 
-  const { path, ...withoutPath } = host;
-  return withoutPath;
+  const listed = (hosts ?? []).map(entry => entry.trim()).filter(entry => entry !== "");
+  const merged = host?.trim() ? [host.trim(), ...listed.slice(1)] : (hosts ?? []);
+  return { ...rest, type: "host", subdomains, hosts: merged };
 }
 
 // --- Actions ---

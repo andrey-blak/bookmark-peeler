@@ -131,8 +131,13 @@ export function createEditor(root, { onSave, onChange, onDuplicate, onCancel, ge
         slot("scope.type")));
 
     if (mode !== "all") {
+      const domains = mode === "path"
+        ? el("div", { className: "group" }, textField(t("scope.domain"), ["scope", "host"], t("placeholder.domain")), slot("scope.host"))
+        : el("div", { className: "group" },
+          linesField(t("settings.excluded-label"), ["scope", "hosts"], t("placeholder.domain"), { rows: 2, grow: { minRows: 2, maxRows: 10 } }),
+          slot("scope.hosts"));
       stack.append(
-        el("div", { className: "group" }, textField(t("scope.domain"), ["scope", "host"], t("placeholder.domain")), slot("scope.host")),
+        domains,
         checkbox(t("scope.subdomains"), draft.scope.subdomains !== false, { path: "scope.subdomains" }));
     }
     if (mode === "path") {
