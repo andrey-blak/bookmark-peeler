@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bookmark Peeler",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Automatically removes or rewrites URL parameters when a bookmark is saved, using configurable rules.",
   "icons": {
     "48": "icons/icon.svg",
